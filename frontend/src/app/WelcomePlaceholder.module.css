@@ -1,0 +1,181 @@
+.stage {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5) var(--space-4);
+}
+
+.folio {
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  background-color: var(--color-paper);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-paper);
+  overflow: hidden;
+}
+
+.folio::before {
+  content: '';
+  display: block;
+  height: 8px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-terracotta) 0,
+    var(--color-terracotta) 36px,
+    var(--color-blush) 36px,
+    var(--color-blush) 72px,
+    var(--color-cork) 72px,
+    var(--color-cork) 108px
+  );
+}
+
+.folioBody {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.headerRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.brandBlock {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.emblem {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background-color: var(--color-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-sticker);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-terracotta);
+  margin-bottom: var(--space-1);
+}
+
+.title {
+  font-size: clamp(1.75rem, 3.6vw, 2.35rem);
+  line-height: 1.1;
+}
+
+.studioName {
+  margin-top: var(--space-1);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--color-ink-secondary);
+}
+
+.phaseBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-sage-soft);
+  color: var(--color-sage);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  border: 1px solid rgba(92, 112, 89, 0.22);
+}
+
+.divider {
+  border: 0;
+  border-top: 1px dashed var(--color-paper-edge);
+}
+
+.description {
+  color: var(--color-ink-secondary);
+  font-size: 0.98rem;
+  max-width: 58ch;
+}
+
+.metaStrip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--color-paper-warm);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.metaLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.metaValue {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.footerNote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--color-ink-muted);
+}
+
+.footerLocation {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+@media (max-width: 560px) {
+  .stage {
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .folioBody {
+    padding: var(--space-5) var(--space-4);
+    gap: var(--space-4);
+  }
+
+  .emblem {
+    width: 48px;
+    height: 48px;
+  }
+
+  .metaStrip {
+    grid-template-columns: 1fr;
+  }
+}

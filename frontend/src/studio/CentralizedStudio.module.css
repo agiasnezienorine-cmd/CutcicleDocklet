@@ -1,0 +1,423 @@
+/* Centralized Illustrated Studio (State A)
+ * Three intentional responsive compositions:
+ * 1. Desktop (>= 1024px): Complete illustrated nail studio room (Wall + Desk)
+ * 2. Tablet (640px - 1023px): Rearranged touch-friendly 2-wall + (3+2) desk
+ * 3. Mobile (< 640px): Tactile 2-column stationery blister-pack studio kit
+ */
+
+.studioPage {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-wall);
+}
+
+/* Top Minimal Studio Header Bar */
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  background-color: var(--color-paper);
+  border-bottom: var(--border-ink);
+  flex-wrap: wrap;
+}
+
+.brandGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brandStamp {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-blush);
+  border: var(--border-ink);
+  box-shadow: var(--shadow-offset-sm);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.brandTitle {
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+
+.brandSub {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-ink-secondary);
+}
+
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.designSystemLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.75rem;
+  background-color: var(--color-paper-warm);
+  border: var(--border-ink-thin);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-offset-sm);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.designSystemLink:hover {
+  background-color: var(--color-sky-soft);
+}
+
+/* =========================================================================
+   DESKTOP & TABLET ROOM ENVIRONMENT (>= 640px)
+   ========================================================================= */
+.roomStage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow-x: clip;
+}
+
+.wallZone {
+  position: relative;
+  flex: 1 1 auto;
+  background-color: var(--color-wall);
+  background-image: radial-gradient(rgba(27, 42, 74, 0.06) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+  padding: var(--space-6) var(--space-6) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-bottom: var(--border-ink-thick);
+}
+
+.wallHint {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: var(--space-4);
+}
+
+.wallObjects {
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  align-items: center;
+  justify-items: center;
+  gap: var(--space-6);
+}
+
+.deskZone {
+  position: relative;
+  background-color: var(--color-desk);
+  background-image: linear-gradient(180deg, #eedec9 0%, var(--color-desk) 18%, var(--color-desk-edge) 100%);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  min-height: 290px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.deskObjects {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  justify-items: center;
+  gap: var(--space-4);
+}
+
+/* Corner Studio Props (Desktop only) */
+.propPlant {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  width: 68px;
+  pointer-events: none;
+  opacity: 0.95;
+}
+
+.propLamp {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  width: 82px;
+  pointer-events: none;
+  opacity: 0.95;
+}
+
+/* Interactive Physical Studio Object Link */
+.studioObject {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  text-align: center;
+  width: 100%;
+  max-width: 240px;
+  cursor: pointer;
+}
+
+.wallObjectCard {
+  max-width: 340px;
+}
+
+.objectArtwork {
+  width: 100%;
+  height: auto;
+  max-height: 175px;
+  transition: transform var(--duration-base) var(--ease-snappy);
+}
+
+.tableArtwork {
+  max-height: 132px;
+}
+
+.studioObject:hover .objectArtwork,
+.studioObject:focus-visible .objectArtwork {
+  transform: translateY(-6px) scale(1.03);
+}
+
+.studioObject:active .objectArtwork {
+  transform: translateY(1px) scale(0.99);
+}
+
+.objectLabelRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.objectLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.85rem;
+  background-color: var(--color-paper);
+  border: var(--border-ink);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-offset-sm);
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: var(--color-ink);
+  letter-spacing: 0.01em;
+  transition:
+    background-color var(--duration-fast) ease,
+    transform var(--duration-fast) var(--ease-snappy),
+    box-shadow var(--duration-fast) var(--ease-snappy);
+}
+
+.studioObject:hover .objectLabel,
+.studioObject:focus-visible .objectLabel {
+  background-color: var(--object-accent, var(--color-butter));
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-offset-md);
+}
+
+.objectCount {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-pill);
+  border: var(--border-ink-thin);
+  background-color: var(--color-butter);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.objectCountAlert {
+  background-color: var(--color-coral);
+  color: var(--color-paper);
+}
+
+/* =========================================================================
+   TABLET REARRANGED COMPOSITION (640px - 1023px)
+   ========================================================================= */
+@media (max-width: 1023px) {
+  .wallZone {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .wallObjects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .deskZone {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  /* Balanced 6-track grid: top row 3 items (span 2 each), bottom row 2 centered items */
+  .deskObjects {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .deskObjects > :nth-child(1),
+  .deskObjects > :nth-child(2),
+  .deskObjects > :nth-child(3) {
+    grid-column: span 2;
+  }
+
+  .deskObjects > :nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+
+  .deskObjects > :nth-child(5) {
+    grid-column: 4 / span 2;
+  }
+
+  .propPlant,
+  .propLamp {
+    display: none;
+  }
+}
+
+/* =========================================================================
+   MOBILE BLISTER-PACK STATIONERY KIT (< 640px)
+   ========================================================================= */
+.mobileKit {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .roomStage {
+    display: none;
+  }
+
+  .topBar {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .mobileKit {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    flex: 1;
+    padding: var(--space-4) var(--space-3) var(--space-6);
+  }
+
+  .hangTag {
+    position: relative;
+    background-color: var(--color-paper);
+    border: var(--border-ink);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-offset-md);
+    padding: var(--space-4) var(--space-4) var(--space-3);
+    text-align: center;
+  }
+
+  .hangSlot {
+    width: 44px;
+    height: 10px;
+    margin: 0 auto var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-wall);
+    border: var(--border-ink-thin);
+  }
+
+  .hangTitle {
+    font-size: 1.35rem;
+  }
+
+  .hangSub {
+    margin-top: 0.2rem;
+    font-size: 0.82rem;
+    color: var(--color-ink-secondary);
+  }
+
+  .blisterHero {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--color-paper);
+    border: var(--border-ink);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-offset-md);
+  }
+
+  .blisterHeroArt {
+    width: 112px;
+    flex-shrink: 0;
+  }
+
+  .blisterHeroText {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  .blisterGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .blisterCard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-2);
+    min-height: 158px;
+    background-color: var(--color-paper);
+    border: var(--border-ink);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-offset-md);
+    text-align: center;
+  }
+
+  .blisterBubble {
+    width: 100%;
+    height: 92px;
+    display: grid;
+    place-items: center;
+    padding: 0.35rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--object-soft, var(--color-paper-warm));
+    border: 1.5px dashed rgba(27, 42, 74, 0.25);
+  }
+
+  .blisterCardArt {
+    max-height: 78px;
+    width: auto;
+  }
+
+  .blisterCardLabel {
+    font-weight: 800;
+    font-size: 0.9rem;
+    color: var(--color-ink);
+  }
+}

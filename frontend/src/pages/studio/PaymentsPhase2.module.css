@@ -1,0 +1,281 @@
+/* Payments & Refunds — Upper Layered Wallet Pockets + Lower Activity Feed & Receipt Card */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Upper 3-Column Wallet UI */
+.upperWalletGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr;
+  gap: 18px;
+  align-items: stretch;
+}
+
+.pocketOuter {
+  border-radius: 26px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 16px 32px -10px rgba(11, 16, 27, 0.25);
+}
+
+.pocketObsidian {
+  background: linear-gradient(180deg, #1e2433 0%, #0b101b 100%);
+  color: #ffffff;
+}
+
+.pocketIndigo {
+  background: linear-gradient(180deg, #312e81 0%, #1e1b4b 100%);
+  color: #ffffff;
+}
+
+.innerCardAmber {
+  border-radius: 18px 18px 8px 8px;
+  padding: 14px 16px 22px;
+  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+  color: #0b101b;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.innerCardMint {
+  border-radius: 18px 18px 8px 8px;
+  padding: 14px 16px 22px;
+  background: linear-gradient(135deg, #10b981 0%, #38bdf8 100%);
+  color: #0b101b;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.pocketBody {
+  position: relative;
+  margin-top: -12px;
+  flex: 1;
+  border-radius: 20px;
+  background: rgba(15, 20, 32, 0.88);
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pocketAmount {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.summaryGlass {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-backdrop);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: 26px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.heroCollected {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: #0b101b;
+}
+
+.stripedTrack {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #f2f4f7,
+    #f2f4f7 5px,
+    #e4e7ec 5px,
+    #e4e7ec 10px
+  );
+  overflow: hidden;
+}
+
+.stripedFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--obsidian-emboss-bg);
+}
+
+/* Lower Split: 65% Activity Feed + 35% Receipt-Style Action Card */
+.lowerSplit {
+  display: grid;
+  grid-template-columns: 1.85fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.feedGlass {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-backdrop);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: 24px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.feedRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 8px;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-snappy);
+}
+
+.feedRow:hover {
+  background-color: rgba(255, 255, 255, 0.72);
+}
+
+.feedRowSelected {
+  background-color: #ffffff;
+  box-shadow: 0 4px 12px rgba(11, 16, 27, 0.06);
+}
+
+.txIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* Receipt-Style Action Card */
+.receiptCard {
+  position: relative;
+  background-color: #ffffff;
+  border: 1px solid #eaecf0;
+  border-top: 6px dashed #0b101b;
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.tabBar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 999px;
+  background-color: #f5f7fa;
+  border: 1px solid #eaecf0;
+}
+
+.tabBtn {
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  color: #667085;
+  cursor: pointer;
+}
+
+.tabBtnActive {
+  background: var(--obsidian-emboss-bg);
+  box-shadow: var(--obsidian-emboss-shadow);
+  color: #ffffff;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0b101b;
+}
+
+.input,
+.select {
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #eaecf0;
+  background-color: #f8fafc;
+  padding: 0 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #0b101b;
+}
+
+.primaryBtn {
+  height: 40px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--obsidian-emboss-bg);
+  box-shadow: var(--obsidian-emboss-shadow);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out-expo);
+}
+
+.primaryBtn:active {
+  transform: scale(0.97);
+}
+
+.errorBanner {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #e5484d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shake {
+  animation: ruleShake 250ms var(--ease-snappy);
+}
+
+@keyframes ruleShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@media (max-width: 1120px) {
+  .upperWalletGrid,
+  .lowerSplit {
+    grid-template-columns: 1fr;
+  }
+}

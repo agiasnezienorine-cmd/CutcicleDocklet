@@ -1,0 +1,203 @@
+/* Phase 1: Bare Wireframe Structural Styles (Zero Decorative Styling) */
+
+.shell {
+  min-height: 100vh;
+  background: #ffffff;
+  color: #111111;
+  font-family: system-ui, -apple-system, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #cccccc;
+  background: #ffffff;
+  flex-wrap: wrap;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #cccccc;
+  background: #f9f9f9;
+}
+
+.navBtn {
+  padding: 6px 12px;
+  border: 1px solid #cccccc;
+  background: #ffffff;
+  color: #111111;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.navBtnActive {
+  background: #111111;
+  color: #ffffff;
+  border-color: #111111;
+}
+
+.main {
+  padding: 16px;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.alertStack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 16px;
+}
+
+.alertBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid #333333;
+  background: #ffffff;
+  font-size: 13px;
+}
+
+.alertError {
+  border-color: #b91c1c;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.alertWarning {
+  border-color: #b45309;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.alertSuccess {
+  border-color: #15803d;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.box {
+  border: 1px solid #cccccc;
+  padding: 12px;
+  background: #ffffff;
+  margin-bottom: 14px;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.col {
+  flex: 1;
+  min-width: 260px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+.table th,
+.table td {
+  border: 1px solid #cccccc;
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  background: #f5f5f5;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.input,
+.select,
+.textarea {
+  border: 1px solid #999999;
+  padding: 6px 8px;
+  font-size: 13px;
+  background: #ffffff;
+  color: #111111;
+}
+
+.btn {
+  border: 1px solid #111111;
+  background: #ffffff;
+  color: #111111;
+  padding: 6px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btnPrimary {
+  border: 1px solid #111111;
+  background: #111111;
+  color: #ffffff;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.modalBox {
+  background: #ffffff;
+  border: 1px solid #333333;
+  padding: 16px;
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.badge {
+  display: inline-block;
+  border: 1px solid #666666;
+  padding: 1px 6px;
+  font-size: 11px;
+  margin-right: 4px;
+}
+
+.muted {
+  color: #555555;
+  font-size: 12px;
+}

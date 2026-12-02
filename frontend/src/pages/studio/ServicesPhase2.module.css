@@ -1,0 +1,302 @@
+/* Services — 21212.jpg Rate Pass Card + 21211.jpg Service Menu Cards */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Top Interactive Rate Pass Card (21212.jpg) */
+.passCard {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-backdrop);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: 24px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.passSwitchTrack {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  max-width: 440px;
+}
+
+.passSwitchBtn {
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #667085;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out-expo);
+}
+
+.passSwitchBtn:active {
+  transform: scale(0.97);
+}
+
+.passSwitchActive {
+  background: var(--obsidian-emboss-bg);
+  box-shadow: var(--obsidian-emboss-shadow);
+  color: #ffffff;
+}
+
+.timelineRow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.timelineLabel {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: #0b101b;
+  font-variant-numeric: tabular-nums;
+}
+
+.timelineTrack {
+  position: relative;
+  height: 2px;
+  background-color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mintDurationPill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #059669;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.recessedStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+.stripCell {
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stripCell + .stripCell {
+  border-left: 1px solid rgba(11, 16, 27, 0.08);
+}
+
+.stripLabel {
+  font-size: 11px;
+  color: #667085;
+}
+
+.stripVal {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #0b101b;
+}
+
+/* Service Menu Cards (21211.jpg) */
+.menuGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.menuCard {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-backdrop);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: 24px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out-expo), border-color 160ms ease;
+}
+
+.menuCard:hover {
+  transform: translateY(-2px);
+}
+
+.menuCardSelected {
+  border-color: #0b101b;
+}
+
+.menuTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.iconSquircle {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.serviceTitle {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: #0b101b;
+}
+
+.bigPrice {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: #0b101b;
+}
+
+.menuFooter {
+  padding-top: 12px;
+  border-top: 1px solid rgba(11, 16, 27, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.embossBtn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--obsidian-emboss-bg);
+  box-shadow: var(--obsidian-emboss-shadow);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out-expo);
+}
+
+.embossBtn:active {
+  transform: scale(0.97);
+}
+
+.trashBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #fecaca;
+  background-color: #fef2f2;
+  color: #e5484d;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out-expo);
+}
+
+.trashBtn:active {
+  transform: scale(0.97);
+}
+
+/* Modal */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: rgba(11, 16, 27, 0.42);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.modalCard {
+  width: 100%;
+  max-width: 420px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-backdrop);
+  border: var(--glass-border);
+  box-shadow: var(--shadow-popout);
+  border-radius: 24px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0b101b;
+}
+
+.input {
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #eaecf0;
+  background-color: rgba(255, 255, 255, 0.9);
+  padding: 0 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #0b101b;
+}
+
+.errorBanner {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #e5484d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .recessedStrip {
+    grid-template-columns: 1fr;
+  }
+
+  .stripCell + .stripCell {
+    border-left: 0;
+    border-top: 1px solid rgba(11, 16, 27, 0.08);
+  }
+}

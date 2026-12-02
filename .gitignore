@@ -1,0 +1,53 @@
+# CuticleDocklet — Root Local Workspace .gitignore
+# Protects environment secrets, dependencies, build outputs, OS/IDE noise,
+# and future Flask/Python or local backup artifacts.
+
+# --- Environment & Secret Files (NEVER commit local overrides or secrets) ---
+.env
+.env.local
+.env.*.local
+*.secret
+*.pem
+*.key
+
+# --- Frontend (Node / Vite / TypeScript) ---
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+dist-ssr/
+frontend/dist-ssr/
+*.tsbuildinfo
+.vite/
+frontend/.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Future Backend (Python / Flask) — Protected if added locally later ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+instance/
+.pytest_cache/
+
+# --- Local Database Backups / Dumps ---
+*.sql.bak
+*.dump
+*.sqlite
+*.sqlite3
+
+# --- OS & Editor Clutter ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

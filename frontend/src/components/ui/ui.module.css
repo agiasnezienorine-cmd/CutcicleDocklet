@@ -1,0 +1,222 @@
+/* Reusable Stationery UI Primitives */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.55rem 1.05rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1;
+  border: var(--border-ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-offset-md);
+  transition:
+    transform var(--duration-fast) var(--ease-snappy),
+    box-shadow var(--duration-fast) var(--ease-snappy),
+    background-color var(--duration-fast) ease;
+  white-space: nowrap;
+}
+
+.button:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-offset-hover);
+}
+
+.button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: var(--shadow-offset-sm);
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: var(--shadow-offset-sm);
+}
+
+.btnPrimary {
+  background-color: var(--color-coral);
+  color: var(--color-paper);
+}
+
+.btnSecondary {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.btnSoft {
+  background-color: var(--color-butter);
+  color: var(--color-ink);
+}
+
+.btnGhost {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--color-ink);
+}
+
+.btnGhost:hover:not(:disabled) {
+  background-color: var(--color-paper-warm);
+  border-color: var(--color-ink);
+  transform: none;
+  box-shadow: var(--shadow-offset-sm);
+}
+
+.btnSm {
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.82rem;
+  box-shadow: var(--shadow-offset-sm);
+}
+
+/* Badges / Status Pills */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: var(--border-ink-thin);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.badgeDefault {
+  background-color: var(--color-paper-warm);
+  color: var(--color-ink);
+}
+
+.badgeSky {
+  background-color: var(--color-sky-soft);
+  color: var(--color-ink);
+}
+
+.badgeMint {
+  background-color: var(--color-mint-soft);
+  color: var(--color-ink);
+}
+
+.badgeCoral {
+  background-color: var(--color-coral-soft);
+  color: var(--color-ink);
+}
+
+.badgeButter {
+  background-color: var(--color-butter-soft);
+  color: var(--color-ink);
+}
+
+.badgeBlush {
+  background-color: var(--color-blush-soft);
+  color: var(--color-ink);
+}
+
+.badgeLilac {
+  background-color: var(--color-lilac-soft);
+  color: var(--color-ink);
+}
+
+.badgeMuted {
+  background-color: var(--color-slate-soft);
+  color: var(--color-ink-secondary);
+}
+
+/* Form Field */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.fieldLabel {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  background-color: var(--color-paper);
+  border: var(--border-ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-offset-sm);
+  font-size: 0.92rem;
+  color: var(--color-ink);
+  transition: box-shadow var(--duration-fast) ease, border-color var(--duration-fast) ease;
+}
+
+.input::placeholder {
+  color: var(--color-ink-muted);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 3px rgba(232, 111, 92, 0.32), var(--shadow-offset-sm);
+}
+
+.fieldError {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #a63422;
+}
+
+/* Feedback States (Loading / Empty / Error) */
+.feedbackBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5);
+  background-color: var(--color-paper);
+  border: var(--border-ink);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-offset-md);
+}
+
+.feedbackIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  border: var(--border-ink);
+  display: grid;
+  place-items: center;
+  background-color: var(--color-butter-soft);
+}
+
+.feedbackTitle {
+  font-size: 1.15rem;
+}
+
+.feedbackText {
+  font-size: 0.9rem;
+  color: var(--color-ink-secondary);
+  max-width: 44ch;
+}
+
+/* Mock Mode Banner */
+.mockBanner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.7rem;
+  background-color: var(--color-butter);
+  border: var(--border-ink-thin);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-offset-sm);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}

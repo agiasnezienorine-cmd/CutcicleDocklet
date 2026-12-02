@@ -1,0 +1,63 @@
+/* CuticleDocklet Design Tokens — Unified iOS Glassmorphism + 3D Embossed Obsidian */
+
+:root {
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Core Palette */
+  --ink-dark: #0b101b;
+  --text-primary: #0b101b;
+  --text-secondary: #667085;
+  --bg-canvas: #f5f7fb;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f5f6f8;
+  --border-hairline: #e5e7eb;
+  --dark-divider: #27292e;
+
+  /* Ambient Pearl-Mist Backdrop */
+  --bg-mesh: linear-gradient(135deg, #f5f7fb 0%, #eef2f9 52%, #faf5f7 100%);
+
+  /* Frosted Glass Surface (True Translucent Glass) */
+  --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.38) 100%);
+  --glass-backdrop: blur(24px) saturate(180%);
+  --glass-border: 1px solid rgba(255, 255, 255, 0.78);
+  --glass-shadow:
+    0 12px 32px -8px rgba(11, 16, 27, 0.08),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+
+  /* Dark Gradient Glass Hero Surface (21210.jpg) */
+  --dark-glass-bg: linear-gradient(145deg, rgba(20, 24, 36, 0.88) 0%, rgba(11, 16, 27, 0.94) 100%);
+  --dark-glass-border: 1px solid rgba(255, 255, 255, 0.14);
+
+  /* High-Clarity Data Surface */
+  --data-surface: rgba(255, 255, 255, 0.92);
+
+  /* 3D Embossed Obsidian Pill */
+  --obsidian-emboss-bg: linear-gradient(180deg, #272d3d 0%, #0b101b 100%);
+  --obsidian-emboss-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.45),
+    0 8px 18px -4px rgba(11, 16, 27, 0.35);
+
+  /* Accent & Semantic Status */
+  --accent-coral: #e63935;
+  --status-danger: #e5484d;
+  --status-success: #22c55e;
+  --status-warning: #f59e0b;
+
+  /* Elevation */
+  --shadow-card: 0 12px 32px -10px rgba(11, 16, 27, 0.08);
+  --shadow-hover: 0 16px 36px -10px rgba(11, 16, 27, 0.12);
+  --shadow-popout: 0 24px 48px -12px rgba(11, 16, 27, 0.18);
+
+  /* Emil Kowalski Motion Physics */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration-base: 240ms;
+
+  /* Z-Index Layers */
+  --z-modal: 100;
+  --z-toast: 140;
+}

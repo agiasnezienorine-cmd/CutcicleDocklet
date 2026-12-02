@@ -1,0 +1,131 @@
+/* CuticleDocklet — Physical Material Surfaces & Stationery Treatments
+ * Pure CSS + lightweight inline SVG patterns (zero raster network requests).
+ */
+
+/* Consistent Opened Module Workspace: Crisp Off-White Architectural Grid */
+.surface-grid {
+  background-color: var(--color-grid-bg);
+  background-image:
+    linear-gradient(to right, var(--color-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Warm Ivory Dot-Grid (Mobile Blister-Pack & Stationery Backing) */
+.surface-dot-ivory {
+  background-color: var(--color-wall);
+  background-image: radial-gradient(rgba(27, 42, 74, 0.12) 1.25px, transparent 1.25px);
+  background-size: 18px 18px;
+}
+
+/* Home Module: Framed Textured Tan Corkboard */
+.surface-cork {
+  background-color: var(--color-cork);
+  background-image:
+    radial-gradient(rgba(90, 56, 22, 0.22) 1.2px, transparent 1.2px),
+    radial-gradient(rgba(255, 240, 214, 0.28) 1px, transparent 1px);
+  background-size: 14px 14px, 19px 19px;
+  background-position: 0 0, 7px 9px;
+  border: var(--border-ink-thick);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-offset-lg);
+}
+
+/* Clients Module: Green Cutting Mat with White Ruler Grid */
+.surface-cutting-mat {
+  background-color: var(--color-cutting-mat);
+  background-image:
+    linear-gradient(to right, var(--color-cutting-mat-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-cutting-mat-grid) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.42) 1.5px, transparent 1.5px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.42) 1.5px, transparent 1.5px);
+  background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+  border: var(--border-ink-thick);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-offset-lg);
+}
+
+/* Standard Stationery Paper Sheet */
+.surface-paper {
+  background-color: var(--color-paper);
+  border: var(--border-ink);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-offset-md);
+}
+
+/* Lined Notebook Paper Sheet */
+.surface-lined-paper {
+  background-color: var(--color-paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    rgba(27, 42, 74, 0.08) 31px,
+    rgba(27, 42, 74, 0.08) 32px
+  );
+  border: var(--border-ink);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-offset-md);
+}
+
+/* Pinned Sticky Note */
+.surface-sticky {
+  background-color: var(--color-butter);
+  border: var(--border-ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-offset-md);
+  position: relative;
+}
+
+/* Payments Module: Serrated Thermal Receipt Edge */
+.surface-receipt {
+  position: relative;
+  background-color: var(--color-paper);
+  border: var(--border-ink);
+  border-bottom: none;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  box-shadow: var(--shadow-offset-md);
+}
+
+.surface-receipt::after {
+  content: '';
+  display: block;
+  height: 12px;
+  width: calc(100% + 5px);
+  margin-left: -2.5px;
+  background:
+    linear-gradient(-45deg, transparent 8px, var(--color-paper) 8px) 0 0 / 16px 12px repeat-x,
+    linear-gradient(45deg, transparent 8px, var(--color-paper) 8px) 0 0 / 16px 12px repeat-x;
+  filter: drop-shadow(0 2.5px 0 var(--color-ink));
+}
+
+/* Interactive Sticker Tactile Press Utility */
+.tactile-press {
+  transition:
+    transform var(--duration-fast) var(--ease-snappy),
+    box-shadow var(--duration-fast) var(--ease-snappy),
+    background-color var(--duration-fast) ease;
+}
+
+.tactile-press:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-offset-hover);
+}
+
+.tactile-press:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: var(--shadow-offset-sm);
+}
+
+/* Screen-reader only utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
