@@ -112,9 +112,9 @@ export function BookingsWireframe() {
       .sort((a, b) => a.ApptDateTime.localeCompare(b.ApptDateTime));
   }, [appointments, viewMode, focusDate]);
 
-  const handleSave = (e: FormEvent) => {
+  const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    const res = saveAppointment({
+    const res = await saveAppointment({
       AppointmentID: editingId,
       CustomerID: customerId,
       ApptDateTime: apptDateTime,

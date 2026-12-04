@@ -6,30 +6,186 @@
   gap: 22px;
 }
 
-/* Upper 3-Column Wallet UI */
+/* Desktop & Tablet Side-by-Side Payment Cards */
 .upperWalletGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.25fr;
-  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
   align-items: stretch;
 }
 
+.walletCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.walletSharePill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+}
+
+.walletLightPill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f5f6f8;
+  border: 1px solid #e4e7ec;
+  color: #52525b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Mobile-only (< 768px) Apple Wallet Overlapping Card Stack */
+.walletStack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.walletStackHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.walletStackHint {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #667085;
+}
+
+.walletCollapseBtn {
+  border: 1px solid #e4e7ec;
+  background: #ffffff;
+  color: #111111;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.walletPass {
+  position: relative;
+  border-radius: 20px;
+  padding: 16px 20px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: box-shadow 200ms var(--ease-snappy), margin-top 220ms var(--ease-out-expo);
+}
+
+.walletPass + .walletPass {
+  margin-top: -8px;
+}
+
+.walletPassExpanded {
+  margin-top: 8px !important;
+  margin-bottom: 14px;
+  box-shadow: 0 22px 42px -14px rgba(17, 17, 17, 0.28) !important;
+}
+
+.collectionPass {
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  color: #111111;
+  box-shadow: 0 8px 20px -10px rgba(17, 17, 17, 0.12);
+  z-index: 1;
+}
+
+.darkWalletPass {
+  background: var(--dark-card-gradient);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  box-shadow: 0 -4px 16px rgba(17, 17, 17, 0.14);
+  z-index: 2;
+}
+
+.gcashWalletPass {
+  background: linear-gradient(135deg, #007dfe 0%, #0057d8 58%, #003899 100%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  box-shadow: 0 -4px 18px rgba(0, 87, 216, 0.22);
+  z-index: 3;
+}
+
+.passHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+
+.passTitleGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.passHeaderRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.passBody {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e4e7ec;
+}
+
+.passBodyDark {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.passMetaLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
 .pocketOuter {
-  border-radius: 26px;
+  border-radius: 22px;
   padding: 14px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 16px 32px -10px rgba(11, 16, 27, 0.25);
+  box-shadow: var(--glass-shadow);
 }
 
 .pocketObsidian {
-  background: linear-gradient(180deg, #1e2433 0%, #0b101b 100%);
+  background: var(--dark-glass-bg);
+  border: var(--dark-glass-border);
   color: #ffffff;
 }
 
 .pocketIndigo {
-  background: linear-gradient(180deg, #312e81 0%, #1e1b4b 100%);
-  color: #ffffff;
+  background: var(--cobalt-soft);
+  border: 1.5px solid var(--cream-border);
+  color: var(--ink-dark);
 }
 
 .innerCardAmber {
@@ -106,14 +262,60 @@
   width: 100%;
   height: 10px;
   border-radius: 999px;
-  background: repeating-linear-gradient(
-    -45deg,
-    #f2f4f7,
-    #f2f4f7 5px,
-    #e4e7ec 5px,
-    #e4e7ec 10px
-  );
+  background: #f1f5f9;
   overflow: hidden;
+}
+
+.darkWalletCard {
+  background: var(--dark-card-gradient);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 22px;
+  padding: 20px 22px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 14px 28px -10px rgba(17, 17, 17, 0.24);
+}
+
+.gcashWalletCard {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #007dfe 0%, #0057d8 58%, #003899 100%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 22px;
+  padding: 20px 22px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 16px 32px -12px rgba(0, 87, 216, 0.38);
+}
+
+.gcashWalletCard::after {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -30px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.collectionCard,
+.ledgerCard,
+.receiptCard {
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  border-radius: 22px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
 
 .stripedFill {
@@ -122,20 +324,29 @@
   background: var(--obsidian-emboss-bg);
 }
 
-/* Lower Split: 65% Activity Feed + 35% Receipt-Style Action Card */
+/* Lower Split: span-8 Activity Feed + span-4 Receipt-Style Action Card */
 .lowerSplit {
   display: grid;
-  grid-template-columns: 1.85fr 1fr;
-  gap: 20px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
   align-items: start;
+}
+
+.lowerSplit > *:nth-child(1) {
+  grid-column: span 8;
+  min-width: 0;
+}
+
+.lowerSplit > *:nth-child(2) {
+  grid-column: span 4;
+  min-width: 0;
 }
 
 .feedGlass {
   background: var(--glass-bg);
-  backdrop-filter: var(--glass-backdrop);
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
-  border-radius: 24px;
+  border-radius: 12px;
   padding: 22px;
   display: flex;
   flex-direction: column;
@@ -172,15 +383,14 @@
   flex-shrink: 0;
 }
 
-/* Receipt-Style Action Card */
+/* Modern Grouped Receipt Action Card */
 .receiptCard {
   position: relative;
   background-color: #ffffff;
-  border: 1px solid #eaecf0;
-  border-top: 6px dashed #0b101b;
+  border: 1px solid #e4e7ec;
   border-radius: 22px;
   padding: 22px;
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -274,8 +484,18 @@
 }
 
 @media (max-width: 1120px) {
-  .upperWalletGrid,
-  .lowerSplit {
-    grid-template-columns: 1fr;
+  .lowerSplit > *:nth-child(1),
+  .lowerSplit > *:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1023px) and (min-width: 768px) {
+  .upperWalletGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .upperWalletGrid > *:nth-child(3) {
+    grid-column: 1 / -1;
   }
 }

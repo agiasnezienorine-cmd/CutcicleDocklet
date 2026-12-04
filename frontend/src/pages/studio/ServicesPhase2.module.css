@@ -1,12 +1,14 @@
 /* Services — 21212.jpg Rate Pass Card + 21211.jpg Service Menu Cards */
 
 .wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .headerRow {
+  grid-column: 1 / -1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -14,17 +16,40 @@
   flex-wrap: wrap;
 }
 
-/* Top Interactive Rate Pass Card (21212.jpg) */
+/* Top Interactive Rate Pass Card — Notched Ticket Dark Obsidian (#0D0D0F) */
 .passCard {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-backdrop);
-  border: var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  border-radius: 24px;
-  padding: 22px 24px;
+  position: relative;
+  grid-column: 1 / -1;
+  min-width: 0;
+  background: var(--dark-card-gradient);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 30px -10px rgba(17, 17, 17, 0.24);
+  color: #ffffff;
+  border-radius: 22px;
+  padding: 22px 26px;
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+.passCard::before,
+.passCard::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-color: #f4f4f5;
+  transform: translateY(-50%);
+}
+
+.passCard::before {
+  left: -9px;
+}
+
+.passCard::after {
+  right: -9px;
 }
 
 .passSwitchTrack {
@@ -32,8 +57,8 @@
   grid-template-columns: 1fr 1fr;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   max-width: 440px;
 }
 
@@ -44,7 +69,7 @@
   background: transparent;
   font-size: 12.5px;
   font-weight: 600;
-  color: #667085;
+  color: rgba(255, 255, 255, 0.9);
   cursor: pointer;
   transition: transform 140ms var(--ease-out-expo);
 }
@@ -54,9 +79,9 @@
 }
 
 .passSwitchActive {
-  background: var(--obsidian-emboss-bg);
-  box-shadow: var(--obsidian-emboss-shadow);
-  color: #ffffff;
+  background: #ffffff;
+  box-shadow: 0 4px 12px -2px rgba(20, 33, 61, 0.2);
+  color: var(--cobalt);
 }
 
 .timelineRow {
@@ -68,16 +93,16 @@
 
 .timelineLabel {
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
-  color: #0b101b;
+  color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
 
 .timelineTrack {
   position: relative;
-  height: 2px;
-  background-color: #cbd5e1;
+  height: 0;
+  border-top: 1.5px dashed rgba(255, 255, 255, 0.4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -88,7 +113,7 @@
   border-radius: 999px;
   background-color: #ecfdf5;
   border: 1px solid #a7f3d0;
-  color: #059669;
+  color: #047857;
   font-size: 11.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -98,8 +123,8 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.52);
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.96);
 }
 
 .stripCell {
@@ -115,7 +140,7 @@
 
 .stripLabel {
   font-size: 11px;
-  color: #667085;
+  color: #4b5563;
 }
 
 .stripVal {
@@ -126,33 +151,72 @@
   color: #0b101b;
 }
 
-/* Service Menu Cards (21211.jpg) */
-.menuGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 20px;
+.receiptCard {
+  grid-column: 1 / -1;
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  border-radius: 20px;
+  padding: 18px 22px;
+  box-shadow: var(--shadow-card);
 }
 
-.menuCard {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-backdrop);
-  border: var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  border-radius: 24px;
-  padding: 20px;
+/* Modern iOS Widget Grid (Lower Services Section) */
+.ropeSection {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.notesGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.stickyNote {
+  position: relative;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 18px;
+  border: 1px solid #e4e7ec;
+  box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 14px;
   cursor: pointer;
-  transition: transform 160ms var(--ease-out-expo), border-color 160ms ease;
+  transition: transform 180ms var(--ease-snappy), box-shadow 180ms var(--ease-snappy),
+    border-color 160ms ease;
 }
 
-.menuCard:hover {
+.stickyNote:hover {
   transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
 }
 
 .menuCardSelected {
-  border-color: #0b101b;
+  border: 1.5px solid #111111;
+  box-shadow: 0 14px 28px -10px rgba(17, 17, 17, 0.18);
+}
+
+@media (max-width: 1120px) {
+  .notesGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+@media (max-width: 620px) {
+  .notesGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stickyNote {
+    transition: none;
+  }
 }
 
 .menuTop {

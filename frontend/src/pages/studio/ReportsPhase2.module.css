@@ -1,60 +1,116 @@
-/* Reports — 4 Rich Animated SVG Visualizations + BR20 Frosted Utility Bar */
+/* Reports — Overview, Revenue Breakdown & Expense History */
 
 .wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
 }
 
-.glassCard {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-backdrop);
-  border: var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  border-radius: 24px;
-  padding: 22px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.span8 {
+  grid-column: span 8;
   min-width: 0;
 }
 
-.heroTop {
+.span4 {
+  grid-column: span 4;
+  min-width: 0;
+}
+
+.span6 {
+  grid-column: span 6;
+  min-width: 0;
+}
+
+.span12 {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* Top Section & Period Control Bar */
+.topControls {
+  grid-column: 1 / -1;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-.heroValue {
-  font-family: var(--font-display);
-  font-size: 40px;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
+.periodDesktopOnly {
+  display: inline-flex;
+}
+
+.periodMobileSelectWrap {
+  display: none;
+}
+
+.periodSelect {
+  width: 100%;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid #e4e7ec;
+  background-color: #ffffff;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
   color: #0b101b;
 }
 
 .segmentedPill {
   display: inline-flex;
-  padding: 3px;
+  padding: 4px;
   border-radius: 999px;
-  background-color: rgba(255, 255, 255, 0.7);
-  border: 1px solid #eaecf0;
-  gap: 2px;
+  background-color: #f5f6f8;
+  border: 1px solid #e4e7ec;
+  gap: 3px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.customRangeBar {
+  grid-column: 1 / -1;
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  border-radius: 18px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.customDateField {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #52525b;
+  min-width: 155px;
+}
+
+.rangeError {
+  font-size: 12px;
+  font-weight: 600;
+  color: #be123c;
 }
 
 .segBtn {
   border: 0;
   background: transparent;
-  padding: 6px 14px;
+  padding: 7px 16px;
   border-radius: 999px;
   font-size: 12.5px;
   font-weight: 600;
   color: #667085;
   cursor: pointer;
+  transition: background-color 150ms var(--ease-snappy), color 150ms var(--ease-snappy),
+    transform 120ms var(--ease-snappy);
+}
+
+.segBtn:active {
+  transform: scale(0.97);
 }
 
 .segBtnActive {
@@ -63,11 +119,109 @@
   color: #ffffff;
 }
 
-.chartsRow {
-  display: grid;
-  grid-template-columns: 0.9fr 1.1fr 1fr;
-  gap: 18px;
-  align-items: stretch;
+/* Prominent Net Earnings Charcoal Gradient Card */
+.netHeroCard {
+  background: var(--dark-card-gradient);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 40px -16px rgba(11, 16, 27, 0.34);
+  border-radius: 24px;
+  padding: 24px 26px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+
+.heroTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.heroEyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.65);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.heroValueDark {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  margin-top: 4px;
+}
+
+.metricPillsRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.revPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.32);
+  color: #86efac;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.expPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(244, 63, 94, 0.16);
+  border: 1px solid rgba(244, 63, 94, 0.32);
+  color: #fda4af;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.refPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.glassCard {
+  background: var(--glass-bg);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: 22px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  height: 100%;
+  min-width: 0;
 }
 
 .cardTitle {
@@ -78,50 +232,406 @@
   color: #0b101b;
 }
 
-.tooltipBar {
-  display: inline-flex;
+/* Revenue vs Expenses Comparison Bars */
+.compareStack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.compareRow {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.compareLabelRow {
+  display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background-color: #0b101b;
-  color: #ffffff;
-  font-size: 12px;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  width: fit-content;
+  color: #0b101b;
+}
+
+.compareTrack {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+
+.compareFillGreen {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22c55e 0%, #16a34a 100%);
+}
+
+.compareFillRose {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fb7185 0%, #e11d48 100%);
 }
 
 .donutWrap {
   display: flex;
   align-items: center;
-  gap: 18px;
+  justify-content: center;
+  gap: 22px;
   flex-wrap: wrap;
+  flex: 1;
+}
+
+.donutRingBox {
+  position: relative;
+  width: 144px;
+  height: 144px;
+  flex-shrink: 0;
+}
+
+.donutCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.donutCenter strong {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: #0b101b;
+}
+
+.donutCenter span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #667085;
+  margin-top: 2px;
 }
 
 .legendList {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  min-width: 140px;
+  gap: 8px;
+  min-width: 160px;
+  max-width: 280px;
 }
 
 .legendRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   color: #0b101b;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-snappy);
+}
+
+.legendRowActive {
+  background: var(--accent-lavender-soft);
+}
+
+/* Revenue & Expenses List View (Services List Style) */
+.listPanel {
+  grid-column: 1 / -1;
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  border-radius: 22px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.filterToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.searchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 210px;
+  max-width: 340px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 12px;
+  color: #667085;
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid #e4e7ec;
+  background-color: #f8fafc;
+  padding: 0 14px 0 36px;
+  font-size: 13px;
+  color: #0b101b;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: var(--accent-lavender);
+  background-color: #ffffff;
+}
+
+.dateFilterGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dateBox {
+  width: 152px;
+}
+
+.catChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.catChip {
+  border: 1px solid #e4e7ec;
+  background: #f5f6f8;
+  color: #52525b;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.catChipActive {
+  background: var(--obsidian-emboss-bg);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.recordsList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.recordCard {
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-snappy), box-shadow 160ms var(--ease-snappy),
+    border-color 160ms ease, background 160ms ease;
+}
+
+.recordCard:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+
+.recordCardSelected {
+  background: linear-gradient(145deg, #f5f3ff 0%, #ede9fe 100%);
+  border-color: #c4b5fd;
+}
+
+.recordLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.recordAvatarRing {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--accent-lavender-soft);
+  border: 1px solid var(--accent-lavender-border);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.recordTitle {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: #0b101b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recordSub {
+  font-size: 12px;
+  color: #52525b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recordRight {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.recordAmountPos {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #15803d;
+}
+
+.recordAmountNeg {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #be123c;
+}
+
+.recordDate {
+  font-size: 11px;
+  color: #667085;
+  font-variant-numeric: tabular-nums;
+}
+
+.emptyState {
+  grid-column: 1 / -1;
+  padding: 28px 18px;
+  border-radius: 18px;
+  background: #fcfbf7;
+  border: 1px solid #e4e7ec;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #52525b;
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.detailCell {
+  background: #f8fafc;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.detailLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: #667085;
+}
+
+.detailVal {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0b101b;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.statusPaid {
+  background: #ecfdf3;
+  color: #15803d;
+}
+
+.statusPartialRefund {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.statusFullRefund {
+  background: #fff1f2;
+  color: #be123c;
+}
+
+.dangerZoneCard {
+  background: linear-gradient(155deg, #ffffff 0%, #fff5f5 100%);
+  border: 1px solid #fecaca;
+  border-radius: 22px;
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.dangerBtn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #fecaca;
+  background-color: #e5484d;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.dangerBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .footerBar {
   background: var(--glass-bg);
-  backdrop-filter: var(--glass-backdrop);
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
   border-radius: 22px;
-  padding: 18px 24px;
+  padding: 16px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -161,7 +671,88 @@
 }
 
 @media (max-width: 1120px) {
-  .chartsRow {
+  .span8,
+  .span4,
+  .span6 {
+    grid-column: 1 / -1;
+  }
+
+  .recordsList {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .periodDesktopOnly {
+    display: none;
+  }
+
+  .periodMobileSelectWrap {
+    display: flex;
+    width: 100%;
+  }
+
+  .listPanel,
+  .glassCard,
+  .netHeroCard,
+  .footerBar,
+  .dangerZoneCard,
+  .customRangeBar {
+    padding: 16px;
+    border-radius: 18px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .searchWrap {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .recordCard {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 12px 14px;
+  }
+
+  .recordLeft {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .recordLeft > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .recordTitle,
+  .recordSub {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .recordRight {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  .customDateField {
+    min-width: 0;
+    flex: 1 1 140px;
+  }
+}
+
+@media (max-width: 640px) {
+  .heroValueDark {
+    font-size: 32px;
+  }
+
+  .detailGrid {
     grid-template-columns: 1fr;
   }
 }

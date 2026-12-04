@@ -31,9 +31,9 @@ export function SuppliesWireframe() {
   const [useQty, setUseQty] = useState('1');
   const [useReason, setUseReason] = useState('');
 
-  const handleAddSupply = (e: FormEvent) => {
+  const handleAddSupply = async (e: FormEvent) => {
     e.preventDefault();
-    const res = addSupply({
+    const res = await addSupply({
       SupplyName: supplyName,
       Brand: brand,
       ReorderLevel: Number(reorderLevel),
@@ -55,9 +55,9 @@ export function SuppliesWireframe() {
     });
   };
 
-  const handleUsage = (e: FormEvent) => {
+  const handleUsage = async (e: FormEvent) => {
     e.preventDefault();
-    const res = logSupplyUsage({
+    const res = await logSupplyUsage({
       SupplyID: useSupplyId,
       UsageDate: useDate,
       QuantityUsed: Number(useQty),

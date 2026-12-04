@@ -2,24 +2,26 @@
 
 .bookingsLayout {
   display: grid;
-  grid-template-columns: 268px 1fr;
-  gap: 20px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
   align-items: start;
 }
 
-/* Left 268px Sidebar — Pure #FFFFFF Cards with 1px #E4E7EC Hairlines */
+/* Left col-span-3 Sidebar — Warm Cream Cards */
 .sidebar {
+  grid-column: span 3;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 260px;
 }
 
 .miniCalCard {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(238, 242, 255, 0.62) 100%);
-  backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 16px 40px -12px rgba(11, 16, 27, 0.12);
-  border-radius: 26px;
+  background: var(--glass-bg);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: 22px;
   padding: 20px;
 }
 
@@ -77,7 +79,8 @@
 }
 
 .calDayBtn {
-  height: 30px;
+  position: relative;
+  height: 32px;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -86,11 +89,28 @@
   font-variant-numeric: tabular-nums;
   color: #0b101b;
   cursor: pointer;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
   transition:
     background-color 150ms var(--ease-snappy),
     transform 120ms var(--ease-snappy);
+}
+
+.calApptDot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+
+.miniCalCard {
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: var(--shadow-card);
 }
 
 .calDayBtn:hover {
@@ -116,14 +136,14 @@
   color: #cbd5e1;
 }
 
-/* Next Set + 30m Prep Card — Dark Gradient Glass (21210.jpg) */
+/* Next Set + 30m Prep Card — Clean Rounded Gradient Surface */
 .nextSetCard {
-  background: var(--dark-glass-bg);
-  backdrop-filter: blur(24px);
-  border: var(--dark-glass-border);
-  box-shadow: 0 18px 36px -12px rgba(11, 16, 27, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  position: relative;
+  background: var(--dark-card-gradient);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 28px -10px rgba(17, 17, 17, 0.24);
   color: #ffffff;
-  border-radius: 22px;
+  border-radius: 20px;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -271,18 +291,19 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Main Right Calendar Grid — Frosted Glassmorphism + Ambient Gradient */
+/* Main Right Calendar Grid — col-span-9 Full Width */
 .calendarCard {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(238, 242, 255, 0.62) 100%);
-  backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 16px 40px -12px rgba(11, 16, 27, 0.12);
+  grid-column: span 9;
+  width: 100%;
+  min-width: 0;
+  background: var(--glass-bg);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
   border-radius: 26px;
   padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  min-width: 0;
 }
 
 .calToolbar {
@@ -371,11 +392,14 @@
 
 /* Time-slot Grid (64px per hour, 08:00 AM - 08:00 PM) */
 .gridScroll {
+  width: 100%;
+  min-width: 0;
   overflow-x: auto;
 }
 
 .timeGrid {
-  min-width: 720px;
+  width: 100%;
+  min-width: 0;
 }
 
 .gridHead {
@@ -449,16 +473,17 @@
 
 .gridBody {
   display: grid;
-  background: var(--data-surface);
-  border-radius: 16px;
-  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1px solid #e4e7ec;
   overflow: hidden;
 }
 
 .timeAxis {
   display: flex;
   flex-direction: column;
-  border-right: 1px solid #e4e7ec;
+  border-right: 1px solid #eceef2;
+  background: #fcfbf7;
 }
 
 .timeSlotLabel {
@@ -467,7 +492,7 @@
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: #667085;
-  border-bottom: 1px solid #e4e7ec;
+  border-bottom: 1px solid #f2f4f7;
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
@@ -479,13 +504,13 @@
 
 .dayCol {
   position: relative;
-  border-right: 1px solid #e4e7ec;
+  border-right: 1px solid #eceef2;
   background-image: repeating-linear-gradient(
     to bottom,
     transparent,
     transparent 63px,
-    #e4e7ec 63px,
-    #e4e7ec 64px
+    #eceef2 63px,
+    #eceef2 64px
   );
 }
 
@@ -493,7 +518,7 @@
   border-right: 0;
 }
 
-/* Appointment Wrapper = Separate Hatched 30m Prep Strip + Frosted Glass Block */
+/* Appointment Wrapper = Clean 30m Prep Strip + Appointment Card */
 .apptSlotWrap {
   position: absolute;
   left: 5px;
@@ -515,39 +540,185 @@
   font-size: 9.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: #667085;
+  color: #475467;
   display: flex;
   align-items: center;
-  background: repeating-linear-gradient(
-    -45deg,
-    #f2f4f7,
-    #f2f4f7 4px,
-    #ffffff 4px,
-    #ffffff 8px
-  );
-  border: 1px solid #eaecf0;
-  border-bottom: 0;
+  background: #f8f9fb;
+  border: 1px solid #e4e7ec;
+  border-bottom: 1px solid #eceef2;
 }
 
 .apptBlock {
   position: relative;
   flex: 1;
   min-height: 54px;
-  border-radius: 0 0 14px 14px;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  border-left: 3.5px solid #0b101b;
-  box-shadow: 0 4px 14px rgba(11, 16, 27, 0.06);
-  padding: 6px 10px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  box-shadow: var(--shadow-card);
+  padding: 9px 11px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 2px;
+  justify-content: flex-start;
+  gap: 5px;
+  overflow: hidden;
   transition:
-    transform 200ms var(--ease-snappy),
-    box-shadow 200ms var(--ease-snappy);
+    transform 180ms var(--ease-snappy),
+    box-shadow 180ms var(--ease-snappy),
+    border-color 160ms ease,
+    background 160ms ease;
+}
+
+.apptBlockBooked {
+  background: linear-gradient(155deg, #ffffff 0%, #eff6ff 100%);
+  border-color: #dbeafe;
+}
+
+.apptBlockCompleted {
+  background: linear-gradient(155deg, #ffffff 0%, #ecfdf5 100%);
+  border-color: #d1fae5;
+}
+
+.apptBlockCancelled {
+  background: linear-gradient(155deg, #ffffff 0%, #fff1f2 100%);
+  border-color: #ffe4e6;
+  opacity: 0.78;
+}
+
+.apptBlockNoShow {
+  background: linear-gradient(155deg, #ffffff 0%, #fffbeb 100%);
+  border-color: #fef3c7;
+  opacity: 0.88;
+}
+
+.cancelledOverlapWrap {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  z-index: 4;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.cancelledCompactPill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #fecdd3;
+  background: rgba(255, 241, 242, 0.94);
+  backdrop-filter: blur(8px);
+  color: #be123c;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(190, 18, 60, 0.08);
+}
+
+.apptBlock:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+
+.apptBlockPinned {
+  background: linear-gradient(145deg, #f5f3ff 0%, #ede9fe 100%);
+  border-color: #c4b5fd;
+  box-shadow: 0 12px 24px -10px rgba(124, 58, 237, 0.22);
+}
+
+.apptAvatarRing {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-lavender-soft);
+  border: 1px solid var(--accent-lavender-border);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.apptStatusPill {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.apptStatusBooked {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.apptStatusCompleted {
+  background: #ecfdf3;
+  color: #047857;
+}
+
+.apptStatusCancelled {
+  background: #fff1f2;
+  color: #be123c;
+}
+
+.apptStatusNoShow {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.dailyEmptyState {
+  position: absolute;
+  inset: 28px 16px auto;
+  padding: 24px 18px;
+  border-radius: 18px;
+  background: #fcfbf7;
+  border: 1px solid #e4e7ec;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #52525b;
+  z-index: 1;
+}
+
+.apptBlockCompact {
+  padding: 4px 4px;
+  border-radius: 10px;
+  min-height: 44px;
+  justify-content: center;
+  gap: 1px;
+}
+
+.apptCompactName {
+  font-size: 10px;
+  font-weight: 700;
+  color: #0b101b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.15;
+}
+
+.apptCompactTime {
+  font-size: 9px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #667085;
+  line-height: 1.1;
 }
 
 .apptBlock:hover,
@@ -572,22 +743,20 @@
 
 .apptBlockClient {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   line-height: 1.2;
-  color: #0b101b;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: #111111;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .apptBlockService {
-  font-size: 11.5px;
+  font-size: 11px;
   color: #475467;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .apptBlockTime {
@@ -614,6 +783,20 @@
   flex-direction: column;
   gap: 14px;
   animation: modalEnter 180ms var(--ease-out-expo) both;
+}
+
+@media (max-width: 640px) {
+  .iosHoverPopover {
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0;
+    width: 100%;
+    max-height: 82dvh;
+    overflow-y: auto;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .popHeader {
@@ -665,9 +848,9 @@
 }
 
 .timelineList {
-  border-top: 1px solid rgba(11, 16, 27, 0.08);
-  border-bottom: 1px solid rgba(11, 16, 27, 0.08);
-  padding: 10px 0;
+  border-radius: 14px;
+  background: #f8fafc;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -786,6 +969,27 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+  cursor: pointer;
+  transition: border-color 150ms var(--ease-snappy), background-color 150ms var(--ease-snappy);
+}
+
+.monthCellSelected {
+  border-color: var(--accent-lavender);
+  background: var(--accent-lavender-soft);
+}
+
+.monthDotRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.monthDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
 }
 
 /* Floating Modals & Popovers — Exclusive Shadow Layer */
@@ -882,9 +1086,33 @@
 
 .modalSplitBody {
   display: grid;
-  grid-template-columns: 268px 1fr;
-  gap: 24px;
-  padding: 24px;
+  grid-template-columns: 268px minmax(0, 1fr);
+  gap: 20px;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+}
+
+.modalSplitBody > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.modalFormCol {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.modalFooterBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  flex-wrap: wrap;
 }
 
 .modalCalWrap {
@@ -1053,13 +1281,15 @@
 }
 
 .darkTimeBadge {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
   padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(11, 16, 27, 0.9);
+  border-radius: 14px;
+  background: var(--dark-card-gradient);
   backdrop-filter: blur(12px);
   color: #ffffff;
   font-size: 12px;
@@ -1069,17 +1299,18 @@
 
 /* Tactile iOS Day-Picker Tiles, Time-Slot Pills & Pill Toggles (21139_2.jpg) */
 .iosDayStrip {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
   padding-bottom: 2px;
 }
 
 .iosDayTile {
-  flex: 1;
-  min-width: 48px;
-  padding: 8px 6px;
-  border-radius: 14px;
+  min-width: 0;
+  padding: 7px 2px;
+  border-radius: 12px;
   border: 1px solid #eaecf0;
   background-color: #ffffff;
   display: flex;
@@ -1260,9 +1491,15 @@
   transform: scale(0.97);
 }
 
-@media (max-width: 1024px) {
-  .bookingsLayout {
-    grid-template-columns: 1fr;
+@media (max-width: 1080px) {
+  .sidebar,
+  .calendarCard {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .calendarCard {
+    order: -1;
   }
 
   .modalSplitBody {
@@ -1274,5 +1511,65 @@
     padding-right: 0;
     border-bottom: 1px solid #e4e7ec;
     padding-bottom: 18px;
+  }
+}
+
+@media (max-width: 767px) {
+  .calendarCard {
+    padding: 14px 12px;
+    border-radius: 20px;
+    gap: 12px;
+  }
+
+  .calMonthTitle {
+    font-size: 20px;
+  }
+
+  .gridHead {
+    gap: 3px;
+    margin-bottom: 6px;
+  }
+
+  .tzCell {
+    font-size: 9.5px;
+    padding-right: 3px;
+  }
+
+  .dayHeadCard {
+    padding: 6px 2px;
+    border-radius: 10px;
+  }
+
+  .dayHeadName {
+    font-size: 10px;
+  }
+
+  .dayHeadNum {
+    font-size: 13px;
+  }
+
+  .timeSlotLabel {
+    padding: 4px 4px 0 0;
+    font-size: 9.5px;
+  }
+
+  .apptSlotWrap {
+    left: 2px;
+    right: 2px;
+  }
+
+  .monthGrid {
+    gap: 4px;
+  }
+
+  .monthCell {
+    min-height: 54px;
+    padding: 5px 4px;
+    border-radius: 10px;
+    align-items: center;
+  }
+
+  .modalCalWrap {
+    display: none;
   }
 }

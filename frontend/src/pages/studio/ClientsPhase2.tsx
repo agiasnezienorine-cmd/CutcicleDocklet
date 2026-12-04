@@ -1,16 +1,19 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { DoodleIcon } from '@oreo-design/doodle-icons';
 import {
+  ArrowLeft,
   ArrowUpRight,
+  ChevronRight,
   Edit3,
   Filter,
   MapPin,
   Plus,
   Search,
-  Sparkles,
   Trash2,
-  X,
 } from 'lucide-react';
-import { AllergyCareIcon } from '../../components/StudioIllustrations';
+import { ClientDoodleAvatar } from '../../components/ClientAvatars';
+import { AllergyCareIcon, VisitStampRow } from '../../components/StudioIllustrations';
+import { StudioModal } from '../../components/ui/StudioModal';
 import {
   useStore,
   type AppointmentRow,
@@ -22,15 +25,14 @@ import styles from './ClientsPhase2.module.css';
 type ClientFilter = 'All' | 'Repeat Clients' | 'Has Allergies' | 'Instagram' | 'In Person';
 
 const FILTERS: ClientFilter[] = ['All', 'Repeat Clients', 'Has Allergies', 'Instagram', 'In Person'];
-const AVATAR_RINGS = ['#F97316', '#10B981', '#6366F1', '#F43F5E'];
 
-function getInitials(name: string): string {
-  return name
-    .split(' ')
+function getPreferenceChips(prefs: string): string[] {
+  if (!prefs.trim()) return ['Natural Set'];
+  return prefs
+    .split(/[,&•]+/)
+    .map((s) => s.trim())
     .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? '')
-    .join('');
+    .slice(0, 4);
 }
 
 export function ClientsPhase2() {
@@ -52,9 +54,13 @@ export function ClientsPhase2() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedId, setSelectedId] = useState<number>(customers[0]?.CustomerID ?? 1);
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CustomerRow | null>(null);
+  const [savingClient, setSavingClient] = useState(false);
+  const [savingPay, setSavingPay] = useState(false);
+  const [confirmDeleteClient, setConfirmDeleteClient] = useState<CustomerRow | null>(null);
   const [fullName, setFullName] = useState('');
   const [address, setAddress] = useState('');
   const [contactNo, setContactNo] = useState('');
@@ -65,6 +71,8 @@ export function ClientsPhase2() {
   const [inspectAppt, setInspectAppt] = useState<AppointmentRow | null>(null);
   const [payAmount, setPayAmount] = useState('');
   const [payMethod, setPayMethod] = useState<PaymentMethod>('GCash');
+  const [quickNote, setQuickNote] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
 
   const filteredClients = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -110,7 +118,12 @@ export function ClientsPhase2() {
     [appointments, selectedCustomer]
   );
 
-  const nextOrLatestAppt = historyAppointments[0];
+  const completedVisits = useMemo(
+    () => historyAppointments.filter((a) => a.Status === 'Completed'),
+    [historyAppointments]
+  );
+
+  const nextOrLatestAppt = completedVisits[0] ?? historyAppointments[0];
 
   const openAdd = () => {
     setEditing(null);
@@ -134,41 +147,52 @@ export function ClientsPhase2() {
     setFormOpen(true);
   };
 
-  const handleSaveClient = (e: FormEvent) => {
+  const handleSaveClient = async (e: FormEvent) => {
     e.preventDefault();
-    const res = editing
-      ? updateCustomer({
-          CustomerID: editing.CustomerID,
-          FullName: fullName,
-          Address: address,
-          ContactNo: contactNo,
-          Allergies: allergies || 'None',
-          Preferences: preferences,
-          SpecialRequests: specialRequests,
-        })
-      : addCustomer({
-          FullName: fullName,
-          Address: address,
-          ContactNo: contactNo,
-          Allergies: allergies || 'None',
-          Preferences: preferences,
-          SpecialRequests: specialRequests,
-        });
-    if (res.ok) setFormOpen(false);
+    if (savingClient) return;
+    setSavingClient(true);
+    try {
+      const res = editing
+        ? await updateCustomer({
+            CustomerID: editing.CustomerID,
+            FullName: fullName,
+            Address: address,
+            ContactNo: contactNo,
+            Allergies: allergies || 'None',
+            Preferences: preferences,
+            SpecialRequests: specialRequests,
+          })
+        : await addCustomer({
+            FullName: fullName,
+            Address: address,
+            ContactNo: contactNo,
+            Allergies: allergies || 'None',
+            Preferences: preferences,
+            SpecialRequests: specialRequests,
+          });
+      if (res.ok) setFormOpen(false);
+    } finally {
+      setSavingClient(false);
+    }
   };
 
-  const handleQuickPay = (e: FormEvent) => {
+  const handleQuickPay = async (e: FormEvent) => {
     e.preventDefault();
-    if (!inspectAppt) return;
-    const res = addPayment({
-      AppointmentID: inspectAppt.AppointmentID,
-      PaymentDate: new Date().toISOString().slice(0, 10),
-      Amount: Number(payAmount),
-      Method: payMethod,
-    });
-    if (res.ok) {
-      setPayAmount('');
-      setInspectAppt(null);
+    if (!inspectAppt || savingPay) return;
+    setSavingPay(true);
+    try {
+      const res = await addPayment({
+        AppointmentID: inspectAppt.AppointmentID,
+        PaymentDate: new Date().toISOString().slice(0, 10),
+        Amount: Number(payAmount),
+        Method: payMethod,
+      });
+      if (res.ok) {
+        setPayAmount('');
+        setInspectAppt(null);
+      }
+    } finally {
+      setSavingPay(false);
     }
   };
 
@@ -177,7 +201,7 @@ export function ClientsPhase2() {
   );
 
   return (
-    <div className={styles.clientsGrid}>
+    <div className={styles.clientsGrid} data-mobile-detail={mobileDetailOpen ? 'open' : 'list'}>
       {/* Left: Notched Client Directory */}
       <section className={styles.colCard}>
         <div className={styles.colHeader}>
@@ -217,29 +241,53 @@ export function ClientsPhase2() {
         </div>
 
         <div className={styles.clientCardsGrid}>
-          {filteredClients.map((client, idx) => {
+          {filteredClients.map((client) => {
             const isSelected = selectedCustomer?.CustomerID === client.CustomerID;
             const totalSpend = getCustomerTotalSpend(client.CustomerID);
-            const ringColor = AVATAR_RINGS[idx % AVATAR_RINGS.length];
+            const clientAppts = appointments.filter(
+              (a) => a.CustomerID === client.CustomerID && a.Status === 'Completed'
+            );
+            const hasClientAllergy = client.Allergies.toLowerCase() !== 'none';
+
             return (
               <div
                 key={client.CustomerID}
                 className={`${styles.clientCard} ${isSelected ? styles.clientCardSelected : ''}`}
-                onClick={() => setSelectedId(client.CustomerID)}
+                onClick={() => {
+                  setSelectedId(client.CustomerID);
+                  setMobileDetailOpen(true);
+                }}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') setSelectedId(client.CustomerID);
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    setSelectedId(client.CustomerID);
+                    setMobileDetailOpen(true);
+                  }
                 }}
               >
-                <span className={styles.cornerSpendBadge}>₱{totalSpend.toLocaleString()}</span>
-                <div className={styles.avatarRing} style={{ border: `2px solid ${ringColor}` }}>
-                  <div className={styles.avatarInner}>{getInitials(client.FullName)}</div>
+                <div className={styles.portraitFrame}>
+                  <ClientDoodleAvatar customerId={client.CustomerID} size={40} />
                 </div>
-                <div>
-                  <div className={styles.clientName}>{client.FullName}</div>
-                  <div className={styles.clientAddr}>{client.Address}</div>
+                <div className={styles.idMetaCol}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                    <span className={styles.clientName}>{client.FullName}</span>
+                    {hasClientAllergy ? (
+                      <span className={styles.allergyDotBadge}>Allergy</span>
+                    ) : null}
+                  </div>
+                  <div className={styles.clientAddr}>
+                    {client.Address} • {clientAppts.length} visit{clientAppts.length === 1 ? '' : 's'}
+                  </div>
                 </div>
+                <span className={`${styles.spendPill} ${isSelected ? styles.spendPillSelected : ''}`}>
+                  ₱{totalSpend.toLocaleString()}
+                </span>
+                <ChevronRight
+                  size={15}
+                  strokeWidth={1.8}
+                  style={{ color: isSelected ? 'rgba(255,255,255,0.72)' : '#98A2B3', flexShrink: 0 }}
+                />
               </div>
             );
           })}
@@ -268,17 +316,31 @@ export function ClientsPhase2() {
 
       {/* Middle: Customer Profile + Tibanga Mini-Map + Dual Date/Time-Ruler */}
       <section className={styles.colCard}>
+        <button
+          type="button"
+          className={styles.mobileBackBtn}
+          onClick={() => setMobileDetailOpen(false)}
+        >
+          <ArrowLeft size={14} strokeWidth={2} />
+          Clients
+        </button>
         {selectedCustomer ? (
           <>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-              <div>
-                <h2 className={styles.heroClientName}>{selectedCustomer.FullName}</h2>
-                <div style={{ fontSize: 12.5, color: '#667085', marginTop: 2 }}>
-                  {selectedCustomer.ContactNo || 'No contact number'} • {historyAppointments.length}{' '}
-                  visit(s)
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <ClientDoodleAvatar customerId={selectedCustomer.CustomerID} size={68} />
+                <div>
+                  <h2 className={styles.heroClientName}>{selectedCustomer.FullName}</h2>
+                  <div style={{ fontSize: 12.5, color: '#52525B', marginTop: 2 }}>
+                    {selectedCustomer.ContactNo || 'No contact number'} • {completedVisits.length}{' '}
+                    completed visit{completedVisits.length === 1 ? '' : 's'}
+                  </div>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <span style={{ color: '#111111', display: 'inline-flex' }} aria-hidden="true">
+                  <DoodleIcon name="stars" size={22} boilId="boil" />
+                </span>
                 <button
                   type="button"
                   className={styles.circleIconBtn}
@@ -291,7 +353,7 @@ export function ClientsPhase2() {
                   type="button"
                   className={styles.circleIconBtn}
                   style={{ borderColor: '#FECACA', backgroundColor: '#FEF2F2', color: '#E5484D' }}
-                  onClick={() => deleteCustomer(selectedCustomer.CustomerID)}
+                  onClick={() => setConfirmDeleteClient(selectedCustomer)}
                   aria-label="Delete client"
                   title="Delete Client"
                 >
@@ -302,41 +364,31 @@ export function ClientsPhase2() {
 
             {hasAllergy ? (
               <span className={styles.allergyBanner}>
-                <AllergyCareIcon /> Allergy (BR5): {selectedCustomer.Allergies}
+                <AllergyCareIcon /> Allergies: {selectedCustomer.Allergies}
               </span>
             ) : (
               <span style={{ fontSize: 12, color: '#667085' }}>
-                Allergies (BR5): <strong>None</strong>
+                Allergies: <strong>None</strong>
               </span>
             )}
 
-            {/* Stylized Iligan City / Tibanga Mini-Map Widget */}
-            <div className={styles.mapCard}>
-              <svg viewBox="0 0 360 136" width="100%" height="136" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                <rect width="360" height="136" fill="#F1F5F9" />
-                <path d="M0 44h360M0 92h360M76 0v136M196 0v136M296 0v136" stroke="#E2E8F0" strokeWidth="6" />
-                <path d="M30 120 L140 62 L280 28" stroke="#CBD5E1" strokeWidth="3" strokeDasharray="6 4" fill="none" />
-                <circle cx="196" cy="64" r="18" fill="rgba(249, 115, 22, 0.2)" />
-                <circle cx="196" cy="64" r="7" fill="#F97316" stroke="#FFFFFF" strokeWidth="2" />
-              </svg>
-              <div className={styles.mapOverlayPill}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, color: '#0B101B' }}>
-                  <MapPin size={14} color="#F97316" /> {selectedCustomer.Address}
+            {/* Grouped iOS Contact Details (Location, Preferences, Special Requests) */}
+            <div className={styles.groupedDetails}>
+              <div className={styles.groupedRow}>
+                <span className={styles.groupedLabel}>
+                  <MapPin size={13} strokeWidth={1.8} /> Address
                 </span>
-                <span style={{ color: '#667085', fontSize: 11 }}>Tibanga • Iligan City</span>
+                <strong className={styles.groupedValue}>{selectedCustomer.Address}</strong>
               </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5 }}>
-              <div>
-                <span style={{ color: '#667085' }}>Preferences: </span>
-                <strong style={{ color: '#0B101B' }}>
+              <div className={styles.groupedRow}>
+                <span className={styles.groupedLabel}>Preferences</span>
+                <strong className={styles.groupedValue}>
                   {selectedCustomer.Preferences || 'No saved preferences'}
                 </strong>
               </div>
-              <div>
-                <span style={{ color: '#667085' }}>Special Requests: </span>
-                <strong style={{ color: '#0B101B' }}>
+              <div className={styles.groupedRow}>
+                <span className={styles.groupedLabel}>Special Requests</span>
+                <strong className={styles.groupedValue}>
                   {selectedCustomer.SpecialRequests || 'None'}
                 </strong>
               </div>
@@ -377,15 +429,63 @@ export function ClientsPhase2() {
                 </div>
               </div>
             </div>
+
+            {/* Editorial Visit Calendar */}
+            <div
+              style={{
+                backgroundColor: '#FBF8F1',
+                border: '1px solid #E7E3DA',
+                borderRadius: 16,
+                padding: '12px 14px',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: '#111111' }}>
+                  Visit Calendar
+                </span>
+                <span className="tabular" style={{ fontSize: 11, color: '#52525B' }}>
+                  {completedVisits.length} completed
+                </span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, textAlign: 'center' }}>
+                {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+                  <span key={`${d}-${i}`} style={{ fontSize: 10, fontWeight: 700, color: '#52525B' }}>{d}</span>
+                ))}
+                {Array.from({ length: 14 }, (_, idx) => {
+                  const dayNum = idx + 1;
+                  const isoDay = `2026-12-${String(dayNum).padStart(2, '0')}`;
+                  const hasVisit = completedVisits.some((a) => a.ApptDateTime.startsWith(isoDay));
+                  return (
+                    <span
+                      key={isoDay}
+                      className="tabular"
+                      style={{
+                        fontSize: 11,
+                        fontWeight: hasVisit ? 700 : 500,
+                        padding: '3px 0',
+                        borderRadius: 999,
+                        backgroundColor: hasVisit ? '#0D0D0F' : 'transparent',
+                        color: hasVisit ? '#FFFFFF' : '#3F3F46',
+                        border: hasVisit ? '1px solid #111111' : '1px dashed transparent',
+                      }}
+                    >
+                      {dayNum}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
           </>
         ) : null}
       </section>
 
-      {/* Right: Vertical Visual Timeline in Dark Gradient Glass Panel */}
+      {/* Right: Vertical Visual Timeline in Cobalt Glass Panel */}
       <section className={styles.darkColCard}>
         <div className={styles.colHeader}>
           <h2 className={styles.darkColTitle}>Visit Timeline</h2>
-          <Sparkles size={16} color="#FFFFFF" />
+          <span style={{ color: '#FFFFFF' }}>
+            <DoodleIcon name="sparkle-heart" size={18} boilId="boil" />
+          </span>
         </div>
 
         <div className={styles.timelineList}>
@@ -399,10 +499,22 @@ export function ClientsPhase2() {
             const paid = getAppointmentPaid(appt.AppointmentID);
             const apptPayments = payments.filter((p) => p.AppointmentID === appt.AppointmentID);
             const methodLabel = apptPayments[0]?.Method ?? 'Cash';
+            const dotColor =
+              appt.Status === 'Completed'
+                ? '#22C55E'
+                : appt.Status === 'Booked'
+                  ? '#38BDF8'
+                  : '#E5484D';
 
             return (
               <div key={appt.AppointmentID} className={styles.timelineNodeWrap}>
-                <span className={styles.timelineNodeDot} />
+                <span
+                  className={styles.timelineNodeDot}
+                  style={{
+                    backgroundColor: dotColor,
+                    boxShadow: `0 0 10px ${dotColor}99`,
+                  }}
+                />
                 <div className={styles.visitCard}>
                   <div className={styles.visitCardTop}>
                     <span className={styles.visitDate}>
@@ -435,7 +547,7 @@ export function ClientsPhase2() {
                         }}
                       />
                       <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.75)' }}>
-                        {appt.InspoFileName || 'Nail Inspo (BR9)'}
+                        {appt.InspoFileName || 'Nail Inspo'}
                       </span>
                     </div>
                   ) : null}
@@ -446,125 +558,306 @@ export function ClientsPhase2() {
               </div>
             );
           })}
+          {historyAppointments.length === 0 ? (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0' }}>
+              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>
+                Ready for the next beautiful set.
+              </span>
+              <span style={{ color: '#FFFFFF', opacity: 0.85 }} aria-hidden="true">
+                <DoodleIcon name="calendar" size={26} boilId="boil" />
+              </span>
+            </div>
+          ) : null}
         </div>
+
+        {/* Stacked Sculpted Folder-Tab Cards (Eliminates Empty Vertical Space) */}
+        {selectedCustomer ? (
+          <div className={styles.foldersStack}>
+            {/* Folder 1: Client Inspo Folder (BR9) */}
+            <div className={styles.folderCard}>
+              <span className={styles.folderTab}>
+                <DoodleIcon name="image" size={12} boilId="boil" /> Client Inspo
+              </span>
+              {historyAppointments.some((a) => Boolean(a.InspoImageUrl)) ? (
+                <div className={styles.inspoThumbGrid}>
+                  {historyAppointments
+                    .filter((a) => Boolean(a.InspoImageUrl))
+                    .slice(0, 4)
+                    .map((a) => (
+                      <img
+                        key={a.AppointmentID}
+                        src={a.InspoImageUrl}
+                        alt={a.InspoFileName ?? 'Saved inspo'}
+                        className={styles.inspoThumb}
+                      />
+                    ))}
+                </div>
+              ) : (
+                <div className={styles.stickerPrompt}>
+                  <span>No inspo yet — Upload in Booking</span>
+                  <button
+                    type="button"
+                    onClick={() => openEdit(selectedCustomer)}
+                    style={{
+                      border: 0,
+                      borderRadius: 999,
+                      backgroundColor: '#0B101B',
+                      color: '#FFFFFF',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      padding: '4px 9px',
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                  >
+                    + Book Set
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Folder 2: Visit Stamp & Style Folder (21484.jpg 0/10 + BR5) */}
+            <div className={styles.folderCard}>
+              <span className={styles.folderTab}>
+                <DoodleIcon name="stamp" size={12} boilId="boil" /> Visit Stamp ({Math.min(10, completedVisits.length)}/10)
+              </span>
+              <VisitStampRow count={completedVisits.length} />
+              <div className={styles.styleChips}>
+                {getPreferenceChips(selectedCustomer.Preferences).map((chip) => (
+                  <span key={chip} className={styles.styleChip}>
+                    {chip}
+                  </span>
+                ))}
+                <span
+                  className={styles.styleChip}
+                  style={
+                    hasAllergy
+                      ? { backgroundColor: 'rgba(229, 72, 77, 0.28)', borderColor: '#FCA5A5' }
+                      : undefined
+                  }
+                >
+                  Allergies: {selectedCustomer.Allergies}
+                </span>
+              </div>
+              <form
+                className={styles.quickNoteRow}
+                onSubmit={async (e: FormEvent) => {
+                  e.preventDefault();
+                  if (!quickNote.trim() || savingNote) return;
+                  setSavingNote(true);
+                  try {
+                    const res = await updateCustomer({
+                      ...selectedCustomer,
+                      SpecialRequests: quickNote.trim(),
+                    });
+                    if (res.ok) setQuickNote('');
+                  } finally {
+                    setSavingNote(false);
+                  }
+                }}
+              >
+                <input
+                  className={styles.quickNoteInput}
+                  placeholder="Quick note (e.g. prefers afternoon)..."
+                  value={quickNote}
+                  onChange={(e) => setQuickNote(e.target.value)}
+                />
+                <button type="submit" disabled={savingNote} className={styles.quickNoteBtn}>
+                  {savingNote ? '…' : 'Save'}
+                </button>
+              </form>
+            </div>
+          </div>
+        ) : null}
       </section>
 
       {/* Add/Edit Client Modal */}
-      {formOpen ? (
-        <div className={styles.backdrop} onClick={() => setFormOpen(false)}>
-          <form
-            className={styles.modalCard}
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={handleSaveClient}
-          >
-            <div className={styles.colHeader}>
-              <h3 style={{ fontSize: 17, fontWeight: 700 }}>
-                {editing ? 'Edit Client' : 'Add Client'}
-              </h3>
-              <button
-                type="button"
-                className={styles.circleIconBtn}
-                onClick={() => setFormOpen(false)}
-                aria-label="Close"
-              >
-                <X size={14} />
-              </button>
-            </div>
-            <input
-              className={styles.input}
-              placeholder="Full Name *"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-            />
-            <input
-              className={styles.input}
-              placeholder="Address *"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              required
-            />
-            <input
-              className={styles.input}
-              placeholder="Contact No"
-              value={contactNo}
-              onChange={(e) => setContactNo(e.target.value)}
-            />
-            <input
-              className={styles.input}
-              placeholder="Allergies (defaults to None)"
-              value={allergies}
-              onChange={(e) => setAllergies(e.target.value)}
-            />
-            <input
-              className={styles.input}
-              placeholder="Preferences"
-              value={preferences}
-              onChange={(e) => setPreferences(e.target.value)}
-            />
-            <input
-              className={styles.input}
-              placeholder="Special Requests"
-              value={specialRequests}
-              onChange={(e) => setSpecialRequests(e.target.value)}
-            />
-            <button type="submit" className={styles.primaryBtn}>
-              Save Client
+      <StudioModal
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        title={editing ? 'Edit Client' : 'Add Client'}
+        subtitle="Client contact details, allergies & preferences"
+        maxWidth={460}
+        onSubmit={handleSaveClient}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setFormOpen(false)}
+              style={{
+                height: 38,
+                padding: '0 16px',
+                borderRadius: 999,
+                border: '1px solid #E4E7EC',
+                backgroundColor: '#FFFFFF',
+                color: '#0B101B',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Cancel
             </button>
-          </form>
-        </div>
-      ) : null}
+            <button type="submit" disabled={savingClient} className={styles.primaryBtn}>
+              {savingClient ? 'Saving…' : 'Save Client'}
+            </button>
+          </>
+        }
+      >
+        <input
+          className={styles.input}
+          placeholder="Full Name *"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          required
+        />
+        <input
+          className={styles.input}
+          placeholder="Address *"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          required
+        />
+        <input
+          className={styles.input}
+          placeholder="Contact No"
+          value={contactNo}
+          onChange={(e) => setContactNo(e.target.value)}
+        />
+        <input
+          className={styles.input}
+          placeholder="Allergies (defaults to None)"
+          value={allergies}
+          onChange={(e) => setAllergies(e.target.value)}
+        />
+        <input
+          className={styles.input}
+          placeholder="Preferences"
+          value={preferences}
+          onChange={(e) => setPreferences(e.target.value)}
+        />
+        <input
+          className={styles.input}
+          placeholder="Special Requests"
+          value={specialRequests}
+          onChange={(e) => setSpecialRequests(e.target.value)}
+        />
+      </StudioModal>
 
       {/* Inspect / Log Payment Modal */}
-      {inspectAppt ? (
-        <div className={styles.backdrop} onClick={() => setInspectAppt(null)}>
-          <form
-            className={styles.modalCard}
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={handleQuickPay}
-          >
-            <div className={styles.colHeader}>
-              <h3 style={{ fontSize: 17, fontWeight: 700 }}>Log Payment (BR12)</h3>
-              <button
-                type="button"
-                className={styles.circleIconBtn}
-                onClick={() => setInspectAppt(null)}
-                aria-label="Close"
-              >
-                <X size={14} />
-              </button>
-            </div>
-            <div className="tabular" style={{ fontSize: 13, color: '#667085' }}>
-              Remaining balance: ₱
-              {Math.max(
+      <StudioModal
+        open={Boolean(inspectAppt)}
+        onClose={() => setInspectAppt(null)}
+        title="Log Payment"
+        subtitle={
+          inspectAppt
+            ? `Remaining balance: ₱${Math.max(
                 0,
                 getAppointmentTotal(inspectAppt.AppointmentID) -
                   getAppointmentPaid(inspectAppt.AppointmentID)
-              ).toLocaleString()}
-            </div>
-            <input
-              type="number"
-              min="1"
-              className={styles.input}
-              placeholder="Payment Amount (₱)"
-              value={payAmount}
-              onChange={(e) => setPayAmount(e.target.value)}
-              required
-            />
-            <select
-              className={styles.input}
-              value={payMethod}
-              onChange={(e) => setPayMethod(e.target.value as PaymentMethod)}
+              ).toLocaleString()}`
+            : undefined
+        }
+        maxWidth={420}
+        onSubmit={handleQuickPay}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setInspectAppt(null)}
+              style={{
+                height: 38,
+                padding: '0 16px',
+                borderRadius: 999,
+                border: '1px solid #E4E7EC',
+                backgroundColor: '#FFFFFF',
+                color: '#0B101B',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
             >
-              <option value="GCash">GCash</option>
-              <option value="Cash">Cash</option>
-            </select>
-            <button type="submit" className={styles.primaryBtn}>
-              Record Payment
+              Cancel
             </button>
-          </form>
-        </div>
-      ) : null}
+            <button type="submit" disabled={savingPay} className={styles.primaryBtn}>
+              {savingPay ? 'Recording…' : 'Record Payment'}
+            </button>
+          </>
+        }
+      >
+        <input
+          type="number"
+          min="1"
+          className={styles.input}
+          placeholder="Payment Amount (₱)"
+          value={payAmount}
+          onChange={(e) => setPayAmount(e.target.value)}
+          required
+        />
+        <select
+          className={styles.input}
+          value={payMethod}
+          onChange={(e) => setPayMethod(e.target.value as PaymentMethod)}
+        >
+          <option value="GCash">GCash</option>
+          <option value="Cash">Cash</option>
+        </select>
+      </StudioModal>
+
+      {/* Confirm Delete Client */}
+      <StudioModal
+        open={Boolean(confirmDeleteClient)}
+        onClose={() => setConfirmDeleteClient(null)}
+        title="Delete Client Record?"
+        subtitle="Clients with linked appointments cannot be removed."
+        maxWidth={400}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteClient(null)}
+              style={{
+                height: 38,
+                padding: '0 16px',
+                borderRadius: 999,
+                border: '1px solid #E4E7EC',
+                backgroundColor: '#FFFFFF',
+                color: '#0B101B',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!confirmDeleteClient) return;
+                await deleteCustomer(confirmDeleteClient.CustomerID);
+                setConfirmDeleteClient(null);
+              }}
+              style={{
+                height: 38,
+                padding: '0 16px',
+                borderRadius: 999,
+                border: 0,
+                backgroundColor: '#E5484D',
+                color: '#FFFFFF',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Confirm Delete
+            </button>
+          </>
+        }
+      >
+        <p style={{ fontSize: 13, color: '#52525B', margin: 0 }}>
+          Remove <strong>{confirmDeleteClient?.FullName}</strong> from the studio directory?
+        </p>
+      </StudioModal>
     </div>
   );
 }

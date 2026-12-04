@@ -46,10 +46,10 @@ export function ClientsWireframe() {
     setSpecialRequests('');
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const res = editing
-      ? updateCustomer({
+      ? await updateCustomer({
           CustomerID: editing.CustomerID,
           FullName: fullName,
           Address: address,
@@ -58,7 +58,7 @@ export function ClientsWireframe() {
           Preferences: preferences,
           SpecialRequests: specialRequests,
         })
-      : addCustomer({
+      : await addCustomer({
           FullName: fullName,
           Address: address,
           ContactNo: contactNo,

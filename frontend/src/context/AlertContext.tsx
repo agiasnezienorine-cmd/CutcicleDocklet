@@ -1,6 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
-export type AlertType = 'error' | 'warning' | 'success' | 'info';
+export type AlertType =
+  | 'error'
+  | 'warning'
+  | 'success'
+  | 'info'
+  | 'notification'
+  | 'cancelled'
+  | 'payment';
 
 export interface AppAlert {
   id: number;
@@ -9,7 +16,7 @@ export interface AppAlert {
   exiting?: boolean;
 }
 
-const AUTO_DISMISS_MS = 3500;
+const AUTO_DISMISS_MS = 4000;
 const FADE_OUT_MS = 250;
 
 interface AlertContextValue {
@@ -55,11 +62,22 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   const showAlert = useCallback(
     (type: AlertType, message: string) => {
       const id = Date.now() + Math.floor(Math.random() * 1000);
-      setAlerts((prev) => [{ id, type, message, exiting: false }, ...prev].slice(0, 5));
-      const autoTimer = setTimeout(() => {
-        dismissAlert(id);
-      }, AUTO_DISMISS_MS);
-      timersRef.current.set(id, autoTimer);
+      let added = false;
+      setAlerts((prev) => {
+        if (prev.some((a) => !a.exiting && a.type === type && a.message === message)) {
+          return prev;
+        }
+        added = true;
+        return [{ id, type, message, exiting: false }, ...prev].slice(0, 4);
+      });
+
+      // Keep critical errors and actionable warnings visible until dismissed
+      if (added && type !== 'error' && type !== 'warning') {
+        const autoTimer = setTimeout(() => {
+          dismissAlert(id);
+        }, AUTO_DISMISS_MS);
+        timersRef.current.set(id, autoTimer);
+      }
     },
     [dismissAlert]
   );

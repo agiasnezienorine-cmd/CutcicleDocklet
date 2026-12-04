@@ -1,30 +1,35 @@
 import { useState, type FormEvent } from 'react';
-import { Eraser, Layers, Palette, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { DoodleIcon } from '@oreo-design/doodle-icons';
+import { Plus, Search, Trash2 } from 'lucide-react';
+import { StudioModal } from '../../components/ui/StudioModal';
 import { useStore, type ServiceRow } from '../../context/StoreContext';
 import styles from './ServicesPhase2.module.css';
 
 const ICON_BADGES = [
-  { Icon: Sparkles, color: '#F97316', bg: 'rgba(249, 115, 22, 0.14)' },
-  { Icon: Palette, color: '#6366F1', bg: 'rgba(99, 102, 241, 0.14)' },
-  { Icon: Layers, color: '#10B981', bg: 'rgba(16, 185, 129, 0.14)' },
-  { Icon: Eraser, color: '#F43F5E', bg: 'rgba(244, 63, 94, 0.14)' },
+  { name: 'stars', color: '#111111', bg: '#F7F7F7' },
+  { name: 'brush', color: '#111111', bg: '#FFFFFF' },
+  { name: 'bulb', color: '#111111', bg: '#F7F7F7' },
+  { name: 'eraser', color: '#111111', bg: '#FFFFFF' },
 ];
 
 export function ServicesPhase2() {
   const { services, addService, updateService, deleteService } = useStore();
   const [selectedId, setSelectedId] = useState<number>(services[0]?.ServiceID ?? 1);
   const [hairComboMode, setHairComboMode] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ServiceRow | null>(null);
+  const [confirmDeleteSvc, setConfirmDeleteSvc] = useState<ServiceRow | null>(null);
   const [serviceName, setServiceName] = useState('');
   const [price, setPrice] = useState('350');
   const [durationHours, setDurationHours] = useState('2.0');
   const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const selectedService = services.find((s) => s.ServiceID === selectedId) ?? services[0];
   const displayPrice = selectedService
-    ? hairComboMode
+    ? hairComboMode && selectedService.ServiceName.toLowerCase() !== 'removal'
       ? 300
       : selectedService.Price
     : 350;
@@ -48,55 +53,96 @@ export function ServicesPhase2() {
     setModalOpen(true);
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const res = editing
-      ? updateService({
-          ServiceID: editing.ServiceID,
-          ServiceName: serviceName,
-          Price: Number(price),
-          DurationHours: Number(durationHours),
-        })
-      : addService({
-          ServiceName: serviceName,
-          Price: Number(price),
-          DurationHours: Number(durationHours),
-        });
-    if (!res.ok) {
-      setFormError(res.error ?? 'Could not save service.');
-      return;
+    if (saving) return;
+    setSaving(true);
+    try {
+      const res = editing
+        ? await updateService({
+            ServiceID: editing.ServiceID,
+            ServiceName: serviceName,
+            Price: Number(price),
+            DurationHours: Number(durationHours),
+          })
+        : await addService({
+            ServiceName: serviceName,
+            Price: Number(price),
+            DurationHours: Number(durationHours),
+          });
+      if (!res.ok) {
+        setFormError(res.error ?? 'Could not save service.');
+        return;
+      }
+      setModalOpen(false);
+    } finally {
+      setSaving(false);
     }
-    setModalOpen(false);
   };
 
   return (
     <div className={styles.wrap}>
       <div className={styles.headerRow}>
-        <span style={{ fontSize: 13, color: '#667085', fontWeight: 500 }}>
-          {services.length} Studio Services • BR1–BR4
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 13, color: '#3F3F46', fontWeight: 600 }}>
+            {services.length} Studio Services
+          </span>
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '6px 12px',
+              borderRadius: 999,
+              border: '1.5px solid #111111',
+              backgroundColor: '#FFFFFF',
+            }}
+          >
+            <Search size={14} strokeWidth={1.6} color="#111111" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search services..."
+              aria-label="Search services"
+              style={{
+                border: 0,
+                outline: 'none',
+                background: 'transparent',
+                fontSize: 12.5,
+                color: '#111111',
+                width: 160,
+              }}
+            />
+          </label>
+        </div>
         <button type="button" className={styles.embossBtn} onClick={openAdd}>
           <Plus size={15} strokeWidth={2} /> Add Service
         </button>
       </div>
 
-      {/* Top Interactive Rate Pass Card (21212.jpg) */}
+      {/* Top Interactive Notched-Ticket Rate Pass Card */}
       <section className={styles.passCard}>
-        <div className={styles.passSwitchTrack}>
-          <button
-            type="button"
-            className={`${styles.passSwitchBtn} ${!hairComboMode ? styles.passSwitchActive : ''}`}
-            onClick={() => setHairComboMode(false)}
-          >
-            Standard Rate
-          </button>
-          <button
-            type="button"
-            className={`${styles.passSwitchBtn} ${hairComboMode ? styles.passSwitchActive : ''}`}
-            onClick={() => setHairComboMode(true)}
-          >
-            Hair Combo (₱300 — BR4)
-          </button>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div className={styles.passSwitchTrack} style={{ flex: 1 }}>
+            <button
+              type="button"
+              className={`${styles.passSwitchBtn} ${!hairComboMode ? styles.passSwitchActive : ''}`}
+              onClick={() => setHairComboMode(false)}
+            >
+              Standard Rate
+            </button>
+            <button
+              type="button"
+              className={`${styles.passSwitchBtn} ${hairComboMode ? styles.passSwitchActive : ''}`}
+              onClick={() => setHairComboMode(true)}
+            >
+              Hair Combo (₱300)
+            </button>
+          </div>
+          <span style={{ color: '#FFFFFF', opacity: 0.92, display: 'inline-flex', alignItems: 'center' }} aria-hidden="true">
+            <DoodleIcon name="sparkle-heart" size={26} boilId="boil" />
+          </span>
         </div>
 
         <div className={styles.timelineRow}>
@@ -125,140 +171,267 @@ export function ServicesPhase2() {
         </div>
       </section>
 
-      {/* Service Menu Cards (21211.jpg) */}
-      <div className={styles.menuGrid}>
-        {services.map((s, idx) => {
-          const badge = ICON_BADGES[idx % ICON_BADGES.length];
-          const Icon = badge.Icon;
-          const isSelected = selectedService?.ServiceID === s.ServiceID;
+      {/* Modern Service Collection Grid */}
+      <div style={{ gridColumn: '1 / -1' }}>
+        <section className={styles.ropeSection}>
+          <div className={styles.notesGrid}>
+            {services
+              .filter((s) =>
+                s.ServiceName.toLowerCase().includes(searchQuery.trim().toLowerCase())
+              )
+              .map((s, idx) => {
+                const badge = ICON_BADGES[idx % ICON_BADGES.length];
+                const isSelected = selectedService?.ServiceID === s.ServiceID;
 
-          return (
-            <div
-              key={s.ServiceID}
-              className={`${styles.menuCard} ${isSelected ? styles.menuCardSelected : ''}`}
-              onClick={() => setSelectedId(s.ServiceID)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') setSelectedId(s.ServiceID);
-              }}
-            >
-              <div className={styles.menuTop}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span
-                    className={styles.iconSquircle}
-                    style={{ backgroundColor: badge.bg, color: badge.color }}
+                return (
+                  <div
+                    key={s.ServiceID}
+                    className={`${styles.stickyNote} ${isSelected ? styles.menuCardSelected : ''}`}
+                    onClick={() => setSelectedId(s.ServiceID)}
                   >
-                    <Icon size={20} strokeWidth={2} />
-                  </span>
-                  <div>
-                    <div className={styles.serviceTitle}>{s.ServiceName}</div>
-                    <div className="tabular" style={{ fontSize: 12, color: '#667085' }}>
-                      {s.DurationHours}h avg set
+                    <div className={styles.menuTop}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <span
+                          className={styles.iconSquircle}
+                          style={{ backgroundColor: badge.bg, color: badge.color, border: '1px solid #E4E7EC' }}
+                        >
+                          <DoodleIcon name={badge.name} size={20} boilId="boil" />
+                        </span>
+                        <div>
+                          <div className={styles.serviceTitle}>{s.ServiceName}</div>
+                          <div className="tabular" style={{ fontSize: 11.5, color: '#667085' }}>
+                            {s.DurationHours}h avg set
+                          </div>
+                        </div>
+                      </div>
+
+                      <span className={styles.bigPrice}>₱{s.Price}</span>
+                    </div>
+
+                    <div className={styles.menuFooter}>
+                      <span className="tabular" style={{ fontSize: 11.5, fontWeight: 600, color: '#475467' }}>
+                        {s.ServiceName.toLowerCase() === 'removal' ? 'Standard: ₱150' : 'Hair Combo: ₱300'}
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <button
+                          type="button"
+                          className={styles.embossBtn}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEdit(s);
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.trashBtn}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteService(s.ServiceID);
+                          }}
+                          aria-label={`Delete ${s.ServiceName}`}
+                          title="Delete Service"
+                        >
+                          <Trash2 size={15} strokeWidth={2} />
+                        </button>
+                      </div>
                     </div>
                   </div>
+                );
+              })}
+          </div>
+        </section>
+      </div>
+
+      {/* Modern Service Summary Card for Selected Service */}
+      {selectedService ? (
+        <section className={styles.receiptCard}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <img
+                src="/monoline/carlyn-owner.svg"
+                alt="cLaws & Order Service Receipt"
+                style={{ width: 44, height: 44, objectFit: 'contain' }}
+              />
+              <div>
+                <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#52525B' }}>
+                  Service Receipt • cLaws &amp; Order
                 </div>
-
-                <span className={styles.bigPrice}>₱{s.Price}</span>
-              </div>
-
-              <div className={styles.menuFooter}>
-                <span className="tabular" style={{ fontSize: 12, fontWeight: 600, color: '#667085' }}>
-                  Hair Promo: ₱300
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <button
-                    type="button"
-                    className={styles.embossBtn}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openEdit(s);
-                    }}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.trashBtn}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteService(s.ServiceID);
-                    }}
-                    aria-label={`Delete ${s.ServiceName}`}
-                    title="Delete Service"
-                  >
-                    <Trash2 size={15} strokeWidth={2} />
-                  </button>
+                <div style={{ fontSize: 17, fontWeight: 700, color: '#111111' }}>
+                  {selectedService.ServiceName}
                 </div>
               </div>
             </div>
-          );
-        })}
-      </div>
 
-      {/* Add / Edit Service Modal */}
-      {modalOpen ? (
-        <div className={styles.backdrop} onClick={() => setModalOpen(false)}>
-          <form
-            className={styles.modalCard}
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={handleSubmit}
-          >
-            <div className={styles.headerRow}>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700 }}>
-                {editing ? `Edit ${editing.ServiceName}` : 'Add Service'}
-              </h2>
+            <div className="tabular" style={{ display: 'flex', gap: 20, flexWrap: 'wrap', fontSize: 13 }}>
+              <div>
+                <span style={{ color: '#52525B' }}>Standard: </span>
+                <strong>₱{selectedService.Price.toLocaleString()}</strong>
+              </div>
+              <div>
+                <span style={{ color: '#52525B' }}>Hair Combo: </span>
+                <strong>
+                  {selectedService.ServiceName.toLowerCase() === 'removal' ? '₱150 (Standard)' : '₱300'}
+                </strong>
+              </div>
+              <div>
+                <span style={{ color: '#52525B' }}>Duration + Prep: </span>
+                <strong>{selectedService.DurationHours}h + 30m</strong>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button
+                type="button"
+                className={styles.embossBtn}
+                onClick={() => openEdit(selectedService)}
+              >
+                Edit
+              </button>
               <button
                 type="button"
                 className={styles.trashBtn}
-                style={{ backgroundColor: '#FFFFFF', borderColor: '#EAECF0', color: '#0B101B' }}
-                onClick={() => setModalOpen(false)}
-                aria-label="Close"
+                onClick={() => setConfirmDeleteSvc(selectedService)}
+                aria-label={`Delete ${selectedService.ServiceName}`}
+                title="Delete Service"
               >
-                <X size={14} />
+                <Trash2 size={15} strokeWidth={2} />
               </button>
             </div>
-            <label className={styles.field}>
-              Service Name *
-              <input
-                className={styles.input}
-                value={serviceName}
-                onChange={(e) => setServiceName(e.target.value)}
-                required
-              />
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <label className={styles.field}>
-                Price (₱)
-                <input
-                  type="number"
-                  min="1"
-                  className={styles.input}
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  required
-                />
-              </label>
-              <label className={styles.field}>
-                Duration (hrs)
-                <input
-                  type="number"
-                  step="0.5"
-                  min="0.5"
-                  className={styles.input}
-                  value={durationHours}
-                  onChange={(e) => setDurationHours(e.target.value)}
-                  required
-                />
-              </label>
-            </div>
-            {formError ? <div className={styles.errorBanner}>{formError}</div> : null}
-            <button type="submit" className={styles.embossBtn} style={{ justifyContent: 'center', height: 40 }}>
-              {editing ? 'Update Service' : 'Save Service'}
-            </button>
-          </form>
-        </div>
+          </div>
+        </section>
       ) : null}
+
+      {/* Add / Edit Service Modal */}
+      <StudioModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editing ? `Edit ${editing.ServiceName}` : 'Add Service'}
+        subtitle="Set base price and appointment duration"
+        maxWidth={440}
+        onSubmit={handleSubmit}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              style={{
+                height: 40,
+                padding: '0 16px',
+                borderRadius: 999,
+                border: '1px solid #E4E7EC',
+                backgroundColor: '#FFFFFF',
+                color: '#0B101B',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className={styles.embossBtn}
+              style={{ justifyContent: 'center', height: 40, opacity: saving ? 0.65 : 1 }}
+            >
+              {saving ? 'Saving…' : editing ? 'Update Service' : 'Save Service'}
+            </button>
+          </>
+        }
+      >
+        <label className={styles.field}>
+          Service Name *
+          <input
+            className={styles.input}
+            value={serviceName}
+            onChange={(e) => setServiceName(e.target.value)}
+            required
+          />
+        </label>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <label className={styles.field}>
+            Price (₱)
+            <input
+              type="number"
+              min="1"
+              className={styles.input}
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              required
+            />
+          </label>
+          <label className={styles.field}>
+            Duration (hrs)
+            <input
+              type="number"
+              step="0.5"
+              min="0.5"
+              className={styles.input}
+              value={durationHours}
+              onChange={(e) => setDurationHours(e.target.value)}
+              required
+            />
+          </label>
+        </div>
+        {formError ? <div className={styles.errorBanner}>{formError}</div> : null}
+      </StudioModal>
+
+      {/* Confirm Delete Service */}
+      <StudioModal
+        open={Boolean(confirmDeleteSvc)}
+        onClose={() => setConfirmDeleteSvc(null)}
+        title="Delete Service?"
+        subtitle="Services linked to existing appointments cannot be removed."
+        maxWidth={400}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteSvc(null)}
+              style={{
+                height: 38,
+                padding: '0 16px',
+                borderRadius: 999,
+                border: '1px solid #E4E7EC',
+                backgroundColor: '#FFFFFF',
+                color: '#0B101B',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!confirmDeleteSvc) return;
+                await deleteService(confirmDeleteSvc.ServiceID);
+                setConfirmDeleteSvc(null);
+              }}
+              style={{
+                height: 38,
+                padding: '0 16px',
+                borderRadius: 999,
+                border: 0,
+                backgroundColor: '#E5484D',
+                color: '#FFFFFF',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Confirm Delete
+            </button>
+          </>
+        }
+      >
+        <p style={{ fontSize: 13, color: '#52525B', margin: 0 }}>
+          Remove <strong>{confirmDeleteSvc?.ServiceName}</strong> from the service catalogue?
+        </p>
+      </StudioModal>
     </div>
   );
 }

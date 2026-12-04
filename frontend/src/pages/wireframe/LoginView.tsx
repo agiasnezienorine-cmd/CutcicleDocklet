@@ -7,9 +7,9 @@ export function LoginView() {
   const [password, setPassword] = useState('');
   const [inlineError, setInlineError] = useState('');
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const res = login(password);
+    const res = await login('carlyn', password);
     if (!res.ok) {
       setInlineError(res.error ?? 'Access Denied (BR19).');
     } else {

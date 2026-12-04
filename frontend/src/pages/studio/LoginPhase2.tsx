@@ -1,106 +1,217 @@
 import { useState, type FormEvent } from 'react';
-import { Lock, Sparkles } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import { ArrowRight, Eye, EyeSlash, Lock, Sparkle, User } from '@phosphor-icons/react';
 import { useStore } from '../../context/StoreContext';
-import styles from './StudioViews.module.css';
+import styles from './LoginPhase2.module.css';
+
+// Official CuticleDocklet brand logo asset (preserves original aspect ratio).
+const STUDIO_LOGO_SRC: string | null = '/logo-full.png';
 
 export function LoginPhase2() {
-  const { login } = useStore();
+  const { login, useMockMode } = useStore();
+  const [username, setUsername] = useState(useMockMode ? 'carlyn' : '');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [shake, setShake] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const reducedMotion = useReducedMotion();
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const res = login(password);
-    if (!res.ok) {
-      setError(res.error ?? 'Access Denied (BR19).');
-      setShake(true);
-      setTimeout(() => setShake(false), 260);
-    } else {
-      setError('');
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const res = await login(username, password);
+      if (!res.ok) {
+        setError(res.error ?? 'Incorrect passcode. Please try again.');
+        setShake(true);
+        window.setTimeout(() => setShake(false), 260);
+      } else {
+        setError('');
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
+  const handleInputFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    const target = e.currentTarget;
+    window.setTimeout(() => {
+      target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, 120);
+  };
+
   return (
-    <div
-      style={{
-        minHeight: '100dvh',
-        backgroundColor: 'var(--bg-canvas)',
-        display: 'grid',
-        placeItems: 'center',
-        padding: 20,
-      }}
-    >
-      <div
-        className={`${styles.card} ${shake ? styles.ruleShake : ''}`}
-        style={{
-          width: '100%',
-          maxWidth: 420,
-          padding: 28,
-          borderRadius: 24,
-        }}
+    <div className={styles.loginViewport}>
+      <motion.div
+        initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        className={`${styles.splitShell} ${shake ? styles.shake : ''}`}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 14,
-              backgroundColor: 'var(--ink-dark)',
-              color: '#FFFFFF',
-              display: 'grid',
-              placeItems: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Sparkles size={19} />
+        {/* Desktop & Tablet Left Brand Identity Panel */}
+        <section className={styles.brandPanel} aria-label="Studio Brand">
+          <div className={styles.brandHeader}>
+            <div className={styles.logoSlot}>
+              {STUDIO_LOGO_SRC ? (
+                <motion.img
+                  src={STUDIO_LOGO_SRC}
+                  alt="CuticleDocklet"
+                  className={styles.logoImg}
+                  initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                />
+              ) : (
+                <span className={styles.logoWordmark}>CuticleDocklet</span>
+              )}
+            </div>
+            <h1 className={styles.studioTitle}>cLaws &amp; Order</h1>
+            <span className={styles.studioMeta}>Nail Studio • Tibanga, Iligan City</span>
+          </div>
+
+          <div className={styles.illustrationCard}>
+            <img
+              src="/monoline/nail-studio.svg"
+              alt="cLaws & Order Nail Studio Storefront"
+              className={styles.storefrontImg}
+            />
+          </div>
+
+          <div className={styles.brandFooter}>
+            <span className={styles.ownerChip}>
+              <span className={styles.ownerAvatarFrame}>
+                <img
+                  src="/monoline/carlyn-owner.svg"
+                  alt="Carlyn Faith Catane"
+                  className={styles.ownerAvatar}
+                />
+              </span>
+              <span>Ms. Carlyn Faith Catane</span>
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <Sparkle size={14} weight="duotone" color="#C4B5FD" aria-hidden="true" />
+              <span>Owner Workspace</span>
+            </span>
+          </div>
+        </section>
+
+        {/* Phone Compact Brand Banner (< 768px) */}
+        <div className={styles.mobileBrandTop}>
+          <div className={styles.mobileBrandRow}>
+            <div className={styles.logoSlot}>
+              {STUDIO_LOGO_SRC ? (
+                <motion.img
+                  src={STUDIO_LOGO_SRC}
+                  alt="CuticleDocklet"
+                  className={styles.logoImg}
+                  initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                />
+              ) : (
+                <span className={styles.logoWordmark}>CuticleDocklet</span>
+              )}
+            </div>
+            <span className={styles.ownerAvatarFrame}>
+              <img
+                src="/monoline/carlyn-owner.svg"
+                alt="Carlyn Faith Catane"
+                className={styles.ownerAvatar}
+              />
+            </span>
           </div>
           <div>
-            <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em' }}>
+            <h2 className={styles.studioTitle} style={{ fontSize: 22 }}>
               cLaws &amp; Order
-            </h1>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-              CuticleDocklet • Tibanga, Iligan City
-            </p>
+            </h2>
+            <div className={styles.studioMeta}>Nail Studio • Tibanga, Iligan City</div>
           </div>
         </div>
 
-        <div style={{ height: 1, backgroundColor: 'var(--border-hairline)', margin: '12px 0' }} />
+        {/* Right Authentication Form */}
+        <section className={styles.authPanel} aria-label="Studio Sign In">
+          <div className={styles.authHeader}>
+            <h2 className={styles.welcomeTitle}>Welcome back.</h2>
+            <p className={styles.welcomeSub}>
+              Manage your studio, one beautiful set at a time.
+            </p>
+          </div>
 
-        <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '12px 0 16px' }}>
-          Solo-owner workspace for <strong>Ms. Carlyn Faith Catane</strong> (BR19).
-        </p>
+          <form className={styles.authForm} onSubmit={handleSubmit}>
+            <label className={styles.fieldLabel}>
+              Username
+              <div className={styles.inputWrap}>
+                <span className={styles.inputIcon} aria-hidden="true">
+                  <User size={16} weight="duotone" />
+                </span>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (error) setError('');
+                  }}
+                  onFocus={handleInputFocus}
+                  placeholder="Enter owner username"
+                  autoComplete="username"
+                  required
+                  disabled={submitting}
+                  className={`${styles.input} ${error ? styles.inputError : ''}`}
+                />
+              </div>
+            </label>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <label className={styles.field}>
-            Studio Passcode
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-              <Lock
-                size={15}
-                style={{ position: 'absolute', left: 12, color: 'var(--text-secondary)' }}
-              />
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (error) setError('');
-                }}
-                placeholder="Enter studio passcode"
-                required
-                className={`${styles.input} ${error ? styles.inputError : ''}`}
-                style={{ width: '100%', height: 42, paddingLeft: 36 }}
-              />
-            </div>
-          </label>
+            <label className={styles.fieldLabel}>
+              Studio Passcode
+              <div className={styles.inputWrap}>
+                <span className={styles.inputIcon} aria-hidden="true">
+                  <Lock size={16} weight="duotone" />
+                </span>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError('');
+                  }}
+                  onFocus={handleInputFocus}
+                  placeholder="Enter studio passcode"
+                  autoComplete="current-password"
+                  required
+                  disabled={submitting}
+                  className={`${styles.input} ${error ? styles.inputError : ''}`}
+                />
+                <button
+                  type="button"
+                  className={styles.eyeBtn}
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide passcode' : 'Show passcode'}
+                >
+                  {showPassword ? <EyeSlash size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </label>
 
-          {error ? <div className={styles.errorBanner}>{error}</div> : null}
+            {error ? (
+              <div className={styles.errorBanner} role="alert">
+                {error}
+              </div>
+            ) : null}
 
-          <button type="submit" className={styles.primaryBtn} style={{ height: 42, marginTop: 4 }}>
-            Unlock Studio
-          </button>
-        </form>
-      </div>
+            <button
+              type="submit"
+              disabled={submitting}
+              className={styles.signInBtn}
+              aria-label="Unlock Studio"
+            >
+              <span>{submitting ? 'Signing in…' : 'Sign In'}</span>
+              <ArrowRight size={16} weight="bold" aria-hidden="true" />
+            </button>
+          </form>
+        </section>
+      </motion.div>
     </div>
   );
 }

@@ -1,4 +1,20 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  USE_MOCK,
+  flaskFetch,
+  mapAppointment,
+  mapCustomer,
+  mapPayment,
+  mapPurchase,
+  mapRefund,
+  mapRevenueSeries,
+  mapService,
+  mapSupplier,
+  mapSupply,
+  mapSupplyUsage,
+  setCsrfToken,
+  type RevenuePoint,
+} from '../services/api/flaskAdapter';
 import { useAlerts } from './AlertContext';
 
 export type BookingSource = 'Instagram' | 'Social Media' | 'In Person';
@@ -283,14 +299,18 @@ function getServiceUnitPrice(svc: ServiceRow, withHairService: boolean): number 
 }
 
 interface StoreContextValue extends StoreState {
-  login: (password: string) => ActionResult;
-  logout: () => void;
-  addCustomer: (data: Omit<CustomerRow, 'CustomerID'>) => ActionResult;
-  updateCustomer: (customer: CustomerRow) => ActionResult;
-  deleteCustomer: (customerId: number) => ActionResult;
-  addService: (data: Omit<ServiceRow, 'ServiceID'>) => ActionResult;
-  updateService: (service: ServiceRow) => ActionResult;
-  deleteService: (serviceId: number) => ActionResult;
+  useMockMode: boolean;
+  isHydrating: boolean;
+  login: (username: string, password: string) => Promise<ActionResult>;
+  logout: () => Promise<void>;
+  refreshStudioData: () => Promise<void>;
+  fetchDashboardRevenue: (period: 'week' | 'month') => Promise<RevenuePoint[]>;
+  addCustomer: (data: Omit<CustomerRow, 'CustomerID'>) => Promise<ActionResult>;
+  updateCustomer: (customer: CustomerRow) => Promise<ActionResult>;
+  deleteCustomer: (customerId: number) => Promise<ActionResult>;
+  addService: (data: Omit<ServiceRow, 'ServiceID'>) => Promise<ActionResult>;
+  updateService: (service: ServiceRow) => Promise<ActionResult>;
+  deleteService: (serviceId: number) => Promise<ActionResult>;
   saveAppointment: (input: {
     AppointmentID?: number;
     CustomerID: number;
@@ -303,40 +323,40 @@ interface StoreContextValue extends StoreState {
     InspoFileName?: string;
     Status: AppointmentStatus;
     ServiceIDs: number[];
-  }) => ActionResult;
-  updateAppointmentStatus: (appointmentId: number, status: AppointmentStatus) => ActionResult;
-  deleteAppointment: (appointmentId: number) => ActionResult;
+  }) => Promise<ActionResult>;
+  updateAppointmentStatus: (appointmentId: number, status: AppointmentStatus) => Promise<ActionResult>;
+  deleteAppointment: (appointmentId: number) => Promise<ActionResult>;
   addPayment: (input: {
     AppointmentID: number;
     PaymentDate: string;
     Amount: number;
     Method: PaymentMethod;
-  }) => ActionResult;
+  }) => Promise<ActionResult>;
   addRefund: (input: {
     PaymentID: number;
     RefundDate: string;
     Amount: number;
     Method: PaymentMethod;
     Reason: string;
-  }) => ActionResult;
-  addSupply: (input: { SupplyName: string; Brand: string; ReorderLevel: number }) => ActionResult;
-  toggleSupplyActive: (supplyId: number) => void;
-  deleteSupply: (supplyId: number) => ActionResult;
+  }) => Promise<ActionResult>;
+  addSupply: (input: { SupplyName: string; Brand: string; ReorderLevel: number }) => Promise<ActionResult>;
+  toggleSupplyActive: (supplyId: number) => Promise<ActionResult>;
+  deleteSupply: (supplyId: number) => Promise<ActionResult>;
   logPurchase: (input: {
     SupplierID: number;
     PurchaseDate: string;
     SupplyID: number;
     Quantity: number;
     UnitCost: number;
-  }) => ActionResult;
+  }) => Promise<ActionResult>;
   logSupplyUsage: (input: {
     SupplyID: number;
     UsageDate: string;
     QuantityUsed: number;
     Reason: string;
-  }) => ActionResult;
+  }) => Promise<ActionResult>;
   exportYearlyBackup: () => void;
-  resetYearlyRecords: () => void;
+  resetYearlyRecords: () => Promise<ActionResult>;
   getAppointmentTotal: (appointmentId: number) => number;
   getAppointmentPaid: (appointmentId: number) => number;
   getPaymentRefunded: (paymentId: number) => number;
@@ -345,10 +365,51 @@ interface StoreContextValue extends StoreState {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
+function unwrapList(raw: unknown): Record<string, unknown>[] {
+  if (Array.isArray(raw)) return raw as Record<string, unknown>[];
+  if (raw && typeof raw === 'object') {
+    const obj = raw as Record<string, unknown>;
+    for (const key of [
+      'items',
+      'data',
+      'customers',
+      'services',
+      'appointments',
+      'payments',
+      'refunds',
+      'suppliers',
+      'supplies',
+      'purchases',
+      'supply_usage',
+      'usage',
+    ]) {
+      if (Array.isArray(obj[key])) return obj[key] as Record<string, unknown>[];
+    }
+  }
+  return [];
+}
+
+const EMPTY_API_STATE: StoreState = {
+  isAuthenticated: false,
+  customers: [],
+  services: [],
+  appointments: [],
+  appointmentServices: [],
+  payments: [],
+  refunds: [],
+  suppliers: [],
+  supplies: [],
+  purchases: [],
+  purchaseItems: [],
+  supplyUsage: [],
+};
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const { showAlert } = useAlerts();
+  const [isHydrating, setIsHydrating] = useState(!USE_MOCK);
 
   const [state, setState] = useState<StoreState>(() => {
+    if (!USE_MOCK) return EMPTY_API_STATE;
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) return JSON.parse(saved) as StoreState;
@@ -359,12 +420,93 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
+    if (!USE_MOCK) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Ignore storage write errors
     }
   }, [state]);
+
+  const refreshStudioData = useCallback(async () => {
+    if (USE_MOCK) return;
+    const [
+      rawCustomers,
+      rawServices,
+      rawAppointments,
+      rawPayments,
+      rawRefunds,
+      rawSuppliers,
+      rawSupplies,
+      rawPurchases,
+      rawUsage,
+    ] = await Promise.all([
+      flaskFetch<unknown>('/api/customers'),
+      flaskFetch<unknown>('/api/services'),
+      flaskFetch<unknown>('/api/appointments'),
+      flaskFetch<unknown>('/api/payments'),
+      flaskFetch<unknown>('/api/refunds'),
+      flaskFetch<unknown>('/api/suppliers'),
+      flaskFetch<unknown>('/api/supplies'),
+      flaskFetch<unknown>('/api/purchases'),
+      flaskFetch<unknown>('/api/supply-usage'),
+    ]);
+
+    const mappedAppts = unwrapList(rawAppointments).map(mapAppointment);
+    const mappedPurchases = unwrapList(rawPurchases).map(mapPurchase);
+
+    setState((prev) => ({
+      ...prev,
+      isAuthenticated: true,
+      customers: unwrapList(rawCustomers).map(mapCustomer),
+      services: unwrapList(rawServices).map(mapService),
+      appointments: mappedAppts.map((m) => m.appointment),
+      appointmentServices: mappedAppts.flatMap((m) => m.items),
+      payments: unwrapList(rawPayments).map(mapPayment),
+      refunds: unwrapList(rawRefunds).map(mapRefund),
+      suppliers: unwrapList(rawSuppliers).map(mapSupplier),
+      supplies: unwrapList(rawSupplies).map(mapSupply),
+      purchases: mappedPurchases.map((m) => m.purchase),
+      purchaseItems: mappedPurchases.flatMap((m) => m.items),
+      supplyUsage: unwrapList(rawUsage).map(mapSupplyUsage),
+    }));
+  }, []);
+
+  useEffect(() => {
+    if (USE_MOCK) return;
+    let active = true;
+    (async () => {
+      try {
+        const session = await flaskFetch<{
+          authenticated?: boolean;
+          logged_in?: boolean;
+          user?: unknown;
+          csrf_token?: string;
+        }>('/api/session');
+        if (session.csrf_token) setCsrfToken(session.csrf_token);
+        const authed = Boolean(session.authenticated ?? session.logged_in ?? session.user);
+        if (authed && active) {
+          await refreshStudioData();
+        }
+      } catch {
+        // Not authenticated or backend offline
+      } finally {
+        if (active) setIsHydrating(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [refreshStudioData]);
+
+  const fetchDashboardRevenue = useCallback(
+    async (period: 'week' | 'month'): Promise<RevenuePoint[]> => {
+      if (USE_MOCK) return [];
+      const res = await flaskFetch<unknown>(`/api/dashboard/revenue?period=${period}`);
+      return mapRevenueSeries(res);
+    },
+    []
+  );
 
   const getAppointmentTotal = (appointmentId: number) =>
     state.appointmentServices
@@ -386,27 +528,80 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [state.supplies]
   );
 
-  const login = (password: string): ActionResult => {
-    if (password !== 'claws2026') {
-      const msg =
-        'Access Denied (BR19): Incorrect password. Only Ms. Carlyn Faith Catane can access CuticleDocklet.';
+  const login = async (username: string, password: string): Promise<ActionResult> => {
+    if (!username.trim()) {
+      const msg = 'Please enter your username.';
       showAlert('error', msg);
       return { ok: false, error: msg };
     }
-    setState((prev) => ({ ...prev, isAuthenticated: true }));
-    showAlert('success', 'Welcome back, Ms. Carlyn Faith Catane (BR19).');
-    return { ok: true };
+    if (USE_MOCK) {
+      if (password !== 'claws2026') {
+        const msg = 'Incorrect passcode. Only the studio owner can access CuticleDocklet.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
+      setState((prev) => ({ ...prev, isAuthenticated: true }));
+      showAlert('success', 'Welcome back, Carlyn!');
+      return { ok: true };
+    }
+
+    try {
+      const res = await flaskFetch<{ csrf_token?: string }>('/api/login', {
+        method: 'POST',
+        body: JSON.stringify({ username: username.trim(), password }),
+      });
+      if (res.csrf_token) setCsrfToken(res.csrf_token);
+      await refreshStudioData();
+      showAlert('success', 'Welcome back, Carlyn!');
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to sign in. Please try again.';
+      showAlert('error', msg);
+      return { ok: false, error: msg };
+    }
   };
 
-  const logout = () => {
+  const logout = async (): Promise<void> => {
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch('/api/logout', { method: 'POST' });
+      } catch {
+        // Ignore logout network failure
+      }
+      setCsrfToken(null);
+      setState(EMPTY_API_STATE);
+      return;
+    }
     setState((prev) => ({ ...prev, isAuthenticated: false }));
   };
 
-  const addCustomer = (data: Omit<CustomerRow, 'CustomerID'>): ActionResult => {
+  const addCustomer = async (data: Omit<CustomerRow, 'CustomerID'>): Promise<ActionResult> => {
     if (!data.FullName.trim() || !data.Address.trim()) {
-      const msg = 'Validation Error (BR5): Customer FullName and Address are required.';
+      const msg = 'Client name and address are required.';
       showAlert('error', msg);
       return { ok: false, error: msg };
+    }
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch('/api/customers', {
+          method: 'POST',
+          body: JSON.stringify({
+            fullname: data.FullName.trim(),
+            address: data.Address.trim(),
+            contactno: data.ContactNo.trim() || null,
+            allergies: data.Allergies.trim() || 'None',
+            preferences: data.Preferences.trim() || null,
+            specialrequests: data.SpecialRequests.trim() || null,
+          }),
+        });
+        await refreshStudioData();
+        showAlert('success', `Client "${data.FullName.trim()}" saved.`);
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to save client.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
     }
     const nextId = Math.max(0, ...state.customers.map((c) => c.CustomerID)) + 1;
     const customer: CustomerRow = {
@@ -420,15 +615,37 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       SpecialRequests: data.SpecialRequests.trim(),
     };
     setState((prev) => ({ ...prev, customers: [...prev.customers, customer] }));
-    showAlert('success', `Customer "${customer.FullName}" saved (BR5).`);
+    showAlert('success', `Client "${customer.FullName}" saved.`);
     return { ok: true };
   };
 
-  const updateCustomer = (customer: CustomerRow): ActionResult => {
+  const updateCustomer = async (customer: CustomerRow): Promise<ActionResult> => {
     if (!customer.FullName.trim() || !customer.Address.trim()) {
-      const msg = 'Validation Error (BR5): Customer FullName and Address are required.';
+      const msg = 'Client name and address are required.';
       showAlert('error', msg);
       return { ok: false, error: msg };
+    }
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch(`/api/customers/${customer.CustomerID}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            fullname: customer.FullName.trim(),
+            address: customer.Address.trim(),
+            contactno: customer.ContactNo.trim() || null,
+            allergies: customer.Allergies.trim() || 'None',
+            preferences: customer.Preferences.trim() || null,
+            specialrequests: customer.SpecialRequests.trim() || null,
+          }),
+        });
+        await refreshStudioData();
+        showAlert('success', `Customer "${customer.FullName.trim()}" updated.`);
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to update customer.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
     }
     const normalized: CustomerRow = {
       ...customer,
@@ -446,22 +663,41 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
-  const addService = (data: Omit<ServiceRow, 'ServiceID'>): ActionResult => {
+  const addService = async (data: Omit<ServiceRow, 'ServiceID'>): Promise<ActionResult> => {
     const name = data.ServiceName.trim();
     if (!name) {
-      const msg = 'Validation Error (BR1): ServiceName is required.';
-      showAlert('error', msg);
-      return { ok: false, error: msg };
-    }
-    if (
-      state.services.some((s) => s.ServiceName.toLowerCase() === name.toLowerCase())
-    ) {
-      const msg = `Validation Error (BR1): Service "${name}" already exists.`;
+      const msg = 'Service name is required.';
       showAlert('error', msg);
       return { ok: false, error: msg };
     }
     if (data.Price <= 0 || data.DurationHours <= 0) {
-      const msg = 'Validation Error (BR2): Price and DurationHours must be greater than 0.';
+      const msg = 'Price and duration must be greater than zero.';
+      showAlert('error', msg);
+      return { ok: false, error: msg };
+    }
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch('/api/services', {
+          method: 'POST',
+          body: JSON.stringify({
+            servicename: name,
+            price: data.Price,
+            durationhours: data.DurationHours,
+          }),
+        });
+        await refreshStudioData();
+        showAlert('success', `Service "${name}" added.`);
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to add service.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
+    }
+    if (
+      state.services.some((s) => s.ServiceName.toLowerCase() === name.toLowerCase())
+    ) {
+      const msg = `Service "${name}" already exists.`;
       showAlert('error', msg);
       return { ok: false, error: msg };
     }
@@ -474,19 +710,38 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
-  const updateService = (service: ServiceRow): ActionResult => {
+  const updateService = async (service: ServiceRow): Promise<ActionResult> => {
     const name = service.ServiceName.trim();
     if (!name || service.Price <= 0 || service.DurationHours <= 0) {
-      const msg = 'Validation Error (BR1/BR2): Valid name, Price > 0, and DurationHours > 0 required.';
+      const msg = 'Please enter a valid service name, price, and duration.';
       showAlert('error', msg);
       return { ok: false, error: msg };
+    }
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch(`/api/services/${service.ServiceID}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            servicename: name,
+            price: service.Price,
+            durationhours: service.DurationHours,
+          }),
+        });
+        await refreshStudioData();
+        showAlert('success', `Service "${name}" updated.`);
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to update service.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
     }
     if (
       state.services.some(
         (s) => s.ServiceID !== service.ServiceID && s.ServiceName.toLowerCase() === name.toLowerCase()
       )
     ) {
-      const msg = `Validation Error (BR1): Service "${name}" already exists.`;
+      const msg = `Service "${name}" already exists.`;
       showAlert('error', msg);
       return { ok: false, error: msg };
     }
@@ -518,24 +773,60 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const existingEnd = new Date(appt.ApptEndTime).getTime();
       if (newRangeStart < existingEnd && newRangeEnd > existingStart) {
         const cust = state.customers.find((c) => c.CustomerID === appt.CustomerID);
-        return `Schedule Conflict (BR8): Collides with ${
-          cust?.FullName ?? 'existing booking'
-        } or its 30-minute prep buffer.`;
+        return `This time overlaps with ${
+          cust?.FullName ?? 'another appointment'
+        } or its 30-minute prep window.`;
       }
     }
     return null;
   };
 
-  const saveAppointment: StoreContextValue['saveAppointment'] = (input) => {
+  const saveAppointment: StoreContextValue['saveAppointment'] = async (input) => {
     if (!input.CustomerID || !input.ApptDateTime) {
-      const msg = 'Validation Error (BR6): Customer and Start Date/Time are required.';
+      const msg = 'Please select a client and start date and time.';
       showAlert('error', msg);
       return { ok: false, error: msg };
     }
     if (input.ServiceIDs.length === 0) {
-      const msg = 'Validation Error (BR6): An appointment must include at least one service.';
+      const msg = 'Please select at least one nail service.';
       showAlert('error', msg);
       return { ok: false, error: msg };
+    }
+
+    if (!USE_MOCK) {
+      try {
+        const payload = {
+          customerid: input.CustomerID,
+          apptdatetime: input.ApptDateTime,
+          bookingsource: input.BookingSource,
+          withhairservice: input.WithHairService,
+          designnote: input.DesignNote.trim(),
+          designreceived: input.DesignReceived,
+          status: input.Status,
+          service_ids: input.ServiceIDs,
+        };
+        if (input.AppointmentID) {
+          await flaskFetch(`/api/appointments/${input.AppointmentID}`, {
+            method: 'PUT',
+            body: JSON.stringify(payload),
+          });
+        } else {
+          await flaskFetch('/api/appointments', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+        }
+        await refreshStudioData();
+        if (input.WithHairService) {
+          showAlert('info', 'Hair Combo Promo applied: eligible nail services set to ₱300.');
+        }
+        showAlert('success', 'Appointment booked successfully.');
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to save appointment.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
     }
 
     const endIso = computeEndTime(input.ApptDateTime, input.ServiceIDs, state.services);
@@ -557,8 +848,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (input.AppointmentID) {
       const alreadyPaid = getAppointmentPaid(input.AppointmentID);
       if (alreadyPaid > newDue) {
-        const msg =
-          'Service Edit Blocked (BR12): Services total is lower than the amount already paid.';
+        const msg = 'The updated service total cannot be lower than the amount already paid.';
         showAlert('error', msg);
         return { ok: false, error: msg };
       }
@@ -600,16 +890,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
 
     if (input.WithHairService) {
-      showAlert('info', 'Hair Promo Applied (BR4): Nail rate set to ₱300.');
+      showAlert('info', 'Hair Combo Promo applied: eligible nail services set to ₱300.');
     }
     showAlert('success', `Appointment #${apptId} saved.`);
     return { ok: true };
   };
 
-  const updateAppointmentStatus = (
+  const updateAppointmentStatus = async (
     appointmentId: number,
     status: AppointmentStatus
-  ): ActionResult => {
+  ): Promise<ActionResult> => {
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch(`/api/appointments/${appointmentId}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status }),
+        });
+        await refreshStudioData();
+        showAlert('success', `Appointment #${appointmentId} marked ${status}.`);
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to update status.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
+    }
+
     const target = state.appointments.find((a) => a.AppointmentID === appointmentId);
     if (!target) return { ok: false, error: 'Appointment not found.' };
 
@@ -630,20 +936,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         a.AppointmentID === appointmentId ? { ...a, Status: status } : a
       ),
     }));
-    showAlert('success', `Appointment #${appointmentId} marked ${status} (BR10).`);
+    showAlert('success', `Appointment #${appointmentId} marked ${status}.`);
     return { ok: true };
   };
 
-  const addPayment: StoreContextValue['addPayment'] = (input) => {
+  const addPayment: StoreContextValue['addPayment'] = async (input) => {
     if (input.Amount <= 0 || Number.isNaN(input.Amount)) {
-      const msg = 'Payment Error (BR11): Payment amount must be greater than 0.';
+      const msg = 'Please enter a valid payment amount.';
       showAlert('error', msg);
       return { ok: false, error: msg };
+    }
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch('/api/payments', {
+          method: 'POST',
+          body: JSON.stringify({
+            appointmentid: input.AppointmentID,
+            paymentdate: input.PaymentDate,
+            amount: input.Amount,
+            method: input.Method,
+          }),
+        });
+        await refreshStudioData();
+        showAlert('success', `Payment ₱${input.Amount.toLocaleString()} (${input.Method}) recorded.`);
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to record payment.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
     }
     const due = getAppointmentTotal(input.AppointmentID);
     const paid = getAppointmentPaid(input.AppointmentID);
     if (paid + input.Amount > due) {
-      const msg = 'Payment Blocked (BR12): Total paid exceeds appointment total due.';
+      const msg = 'The amount exceeds the remaining balance.';
       showAlert('error', msg);
       return { ok: false, error: msg };
     }
@@ -665,22 +991,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
-  const addRefund: StoreContextValue['addRefund'] = (input) => {
+  const addRefund: StoreContextValue['addRefund'] = async (input) => {
     if (input.Amount <= 0 || Number.isNaN(input.Amount)) {
-      const msg = 'Refund Error (BR21): Refund amount must be greater than 0.';
+      const msg = 'Please enter a valid refund amount.';
       showAlert('error', msg);
       return { ok: false, error: msg };
     }
     if (!input.Reason.trim()) {
-      const msg = 'Refund Error (BR21): Refund Reason is required.';
+      const msg = 'Please provide a reason for this refund.';
       showAlert('error', msg);
       return { ok: false, error: msg };
     }
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch('/api/refunds', {
+          method: 'POST',
+          body: JSON.stringify({
+            paymentid: input.PaymentID,
+            refunddate: input.RefundDate,
+            amount: input.Amount,
+            method: input.Method,
+            reason: input.Reason.trim(),
+          }),
+        });
+        await refreshStudioData();
+        showAlert('success', 'Refund recorded successfully.');
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to record refund.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
+    }
     const parent = state.payments.find((p) => p.PaymentID === input.PaymentID);
-    if (!parent) return { ok: false, error: 'Parent payment not found.' };
+    if (!parent) return { ok: false, error: 'Original payment not found.' };
     const refunded = getPaymentRefunded(input.PaymentID);
     if (refunded + input.Amount > parent.Amount) {
-      const msg = 'Refund Blocked (BR21): Refund total cannot exceed original payment.';
+      const msg = 'Refund total cannot exceed the original payment amount.';
       showAlert('error', msg);
       return { ok: false, error: msg };
     }
@@ -703,11 +1050,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
-  const addSupply: StoreContextValue['addSupply'] = (input) => {
+  const addSupply: StoreContextValue['addSupply'] = async (input) => {
     if (!input.SupplyName.trim() || input.ReorderLevel < 0) {
-      const msg = 'Supply Error (BR13): SupplyName required and ReorderLevel >= 0.';
+      const msg = 'Please enter a supply name and a valid reorder level.';
       showAlert('error', msg);
       return { ok: false, error: msg };
+    }
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch('/api/supplies', {
+          method: 'POST',
+          body: JSON.stringify({
+            supplyname: input.SupplyName.trim(),
+            brand: input.Brand.trim() || 'Generic',
+            reorderlevel: input.ReorderLevel,
+          }),
+        });
+        await refreshStudioData();
+        showAlert('success', `Supply "${input.SupplyName.trim()}" added.`);
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to add supply.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
     }
     const nextId = Math.max(0, ...state.supplies.map((s) => s.SupplyID)) + 1;
     setState((prev) => ({
@@ -728,21 +1094,69 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
-  const toggleSupplyActive = (supplyId: number) => {
+  const toggleSupplyActive = async (supplyId: number): Promise<ActionResult> => {
+    const target = state.supplies.find((s) => s.SupplyID === supplyId);
+    const nextActive = target ? !target.IsActive : true;
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch(`/api/supplies/${supplyId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ isactive: nextActive }),
+        });
+        await refreshStudioData();
+        showAlert('info', 'Supply restock tracking updated.');
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to update supply.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
+    }
     setState((prev) => ({
       ...prev,
       supplies: prev.supplies.map((s) =>
         s.SupplyID === supplyId ? { ...s, IsActive: !s.IsActive } : s
       ),
     }));
-    showAlert('info', 'Supply active restock status updated (BR14).');
+    showAlert('info', 'Supply restock tracking updated.');
+    return { ok: true };
   };
 
-  const logPurchase: StoreContextValue['logPurchase'] = (input) => {
+  const logPurchase: StoreContextValue['logPurchase'] = async (input) => {
     if (input.Quantity <= 0 || input.UnitCost <= 0) {
-      const msg = 'Purchase Error (BR15/BR17): Quantity and UnitCost must be > 0.';
+      const msg = 'Quantity and unit cost must be greater than zero.';
       showAlert('error', msg);
       return { ok: false, error: msg };
+    }
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch('/api/purchases', {
+          method: 'POST',
+          body: JSON.stringify({
+            supplierid: input.SupplierID,
+            purchasedate: input.PurchaseDate,
+            items: [
+              {
+                supplyid: input.SupplyID,
+                quantity: input.Quantity,
+                unitcost: input.UnitCost,
+              },
+            ],
+          }),
+        });
+        await refreshStudioData();
+        showAlert(
+          'success',
+          `Stock replenished: +${input.Quantity} units, expense ₱${(
+            input.Quantity * input.UnitCost
+          ).toLocaleString()}.`
+        );
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to record restock.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
     }
     const nextPurchaseId = Math.max(40, ...state.purchases.map((p) => p.PurchaseID)) + 1;
     setState((prev) => ({
@@ -770,23 +1184,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
     showAlert(
       'success',
-      `Purchase logged (BR15/BR17): +${input.Quantity} stock, expense ₱${
+      `Stock replenished: +${input.Quantity} units, expense ₱${(
         input.Quantity * input.UnitCost
-      }.`
+      ).toLocaleString()}.`
     );
     return { ok: true };
   };
 
-  const logSupplyUsage: StoreContextValue['logSupplyUsage'] = (input) => {
+  const logSupplyUsage: StoreContextValue['logSupplyUsage'] = async (input) => {
     if (input.QuantityUsed <= 0 || !input.Reason.trim()) {
-      const msg = 'Usage Error (BR16): QuantityUsed > 0 and Reason are required.';
+      const msg = 'Please enter a quantity greater than zero and a usage reason.';
       showAlert('error', msg);
       return { ok: false, error: msg };
+    }
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch('/api/supply-usage', {
+          method: 'POST',
+          body: JSON.stringify({
+            supplyid: input.SupplyID,
+            usagedate: input.UsageDate,
+            quantityused: input.QuantityUsed,
+            reason: input.Reason.trim(),
+          }),
+        });
+        await refreshStudioData();
+        showAlert('success', `Stock updated (−${input.QuantityUsed}).`);
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to deduct stock.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
     }
     const sup = state.supplies.find((s) => s.SupplyID === input.SupplyID);
     if (!sup) return { ok: false, error: 'Supply not found.' };
     if (input.QuantityUsed > sup.Quantity) {
-      const msg = 'Stock Error (BR13/BR16): Insufficient stock on hand.';
+      const msg = 'There is not enough stock available.';
       showAlert('error', msg);
       return { ok: false, error: msg };
     }
@@ -809,7 +1243,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           : s
       ),
     }));
-    showAlert('success', `Stock deducted (-${input.QuantityUsed} ${sup.SupplyName}) (BR16).`);
+    showAlert('success', `Stock updated (−${input.QuantityUsed} ${sup.SupplyName}).`);
     return { ok: true };
   };
 
@@ -826,10 +1260,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     a.download = `cuticledocklet-backup-${new Date().getFullYear()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showAlert('success', 'Yearly backup JSON exported (BR20).');
+    showAlert('success', 'Yearly studio backup exported.');
   };
 
-  const deleteCustomer = (customerId: number): ActionResult => {
+  const deleteCustomer = async (customerId: number): Promise<ActionResult> => {
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch(`/api/customers/${customerId}`, { method: 'DELETE' });
+        await refreshStudioData();
+        showAlert('success', 'Client removed from directory.');
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to delete client.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
+    }
     const hasActiveOrUnpaid = state.appointments.some((a) => {
       if (a.CustomerID !== customerId) return false;
       if (a.Status === 'Booked') return true;
@@ -848,7 +1294,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
-  const deleteService = (serviceId: number): ActionResult => {
+  const deleteService = async (serviceId: number): Promise<ActionResult> => {
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch(`/api/services/${serviceId}`, { method: 'DELETE' });
+        await refreshStudioData();
+        showAlert('success', 'Service removed.');
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to delete service.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
+    }
     const usedInBooked = state.appointmentServices.some((as) => {
       if (as.ServiceID !== serviceId) return false;
       const appt = state.appointments.find((a) => a.AppointmentID === as.AppointmentID);
@@ -867,10 +1325,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
-  const deleteAppointment = (appointmentId: number): ActionResult => {
+  const deleteAppointment = async (appointmentId: number): Promise<ActionResult> => {
+    if (!USE_MOCK) {
+      // app.py has no DELETE /api/appointments/:id route; map to Cancelled status
+      return updateAppointmentStatus(appointmentId, 'Cancelled');
+    }
     const hasPayments = state.payments.some((p) => p.AppointmentID === appointmentId);
     if (hasPayments) {
-      const msg = 'Cannot delete appointment with recorded payments (issue a refund per BR21).';
+      const msg = 'Appointments with recorded payments cannot be deleted. Issue a refund instead.';
       showAlert('warning', msg);
       return { ok: false, error: msg };
     }
@@ -885,11 +1347,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
-  const deleteSupply = (supplyId: number): ActionResult => {
+  const deleteSupply = async (supplyId: number): Promise<ActionResult> => {
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch(`/api/supplies/${supplyId}`, { method: 'DELETE' });
+        await refreshStudioData();
+        showAlert('success', 'Supply deleted.');
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to delete supply.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
+    }
     const supply = state.supplies.find((s) => s.SupplyID === supplyId);
     if (!supply) return { ok: false, error: 'Supply not found.' };
     if (supply.IsActive && supply.Quantity > 0) {
-      const msg = 'Deactivate supply or use remaining stock before deleting (BR14).';
+      const msg = 'Deactivate this supply or use remaining stock before deleting.';
       showAlert('warning', msg);
       return { ok: false, error: msg };
     }
@@ -901,7 +1375,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
-  const resetYearlyRecords = () => {
+  const resetYearlyRecords = async (): Promise<ActionResult> => {
+    if (!USE_MOCK) {
+      try {
+        await flaskFetch('/api/yearly-reset', { method: 'POST' });
+        await refreshStudioData();
+        showAlert(
+          'info',
+          'Yearly reset complete. Transactional records were cleared while clients, services, suppliers, and supplies were preserved.'
+        );
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Yearly reset failed.';
+        showAlert('error', msg);
+        return { ok: false, error: msg };
+      }
+    }
     setState((prev) => ({
       ...prev,
       appointments: [],
@@ -914,16 +1403,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
     showAlert(
       'info',
-      'Yearly Reset Complete (BR20): Transactional records cleared; Customers, Services, Suppliers & Supplies preserved.'
+      'Yearly reset complete. Transactional records were cleared while clients, services, suppliers, and supplies were preserved.'
     );
+    return { ok: true };
   };
 
   return (
     <StoreContext.Provider
       value={{
         ...state,
+        useMockMode: USE_MOCK,
+        isHydrating,
         login,
         logout,
+        refreshStudioData,
+        fetchDashboardRevenue,
         addCustomer,
         updateCustomer,
         deleteCustomer,

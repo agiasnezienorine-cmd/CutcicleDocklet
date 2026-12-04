@@ -28,9 +28,9 @@ export function PaymentsWireframe() {
   const [refMethod, setRefMethod] = useState<PaymentMethod>('GCash');
   const [refReason, setRefReason] = useState('');
 
-  const handlePayment = (e: FormEvent) => {
+  const handlePayment = async (e: FormEvent) => {
     e.preventDefault();
-    const res = addPayment({
+    const res = await addPayment({
       AppointmentID: apptId,
       PaymentDate: payDate,
       Amount: Number(payAmount),
@@ -39,9 +39,9 @@ export function PaymentsWireframe() {
     if (res.ok) setPayAmount('');
   };
 
-  const handleRefund = (e: FormEvent) => {
+  const handleRefund = async (e: FormEvent) => {
     e.preventDefault();
-    const res = addRefund({
+    const res = await addRefund({
       PaymentID: paymentId,
       RefundDate: refDate,
       Amount: Number(refAmount),

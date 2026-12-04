@@ -4,53 +4,29 @@
   position: relative;
   display: flex;
   min-height: 100vh;
-  background: transparent;
-  color: #0b101b;
+  background: var(--bg-mesh);
+  color: var(--ink-dark);
 }
 
-/* Fixed Ambient Gradient Orbs Behind StudioShell */
+/* Subtle 3% Horizontal Notebook-Line Texture (21483.jpg) */
 .ambientOrbs {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  overflow: hidden;
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0px,
+    transparent 27px,
+    rgba(17, 17, 17, 0.025) 27px,
+    rgba(17, 17, 17, 0.025) 28px
+  );
 }
 
-.orbCoral {
-  position: absolute;
-  top: -120px;
-  left: -80px;
-  width: 520px;
-  height: 520px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fdba74 0%, #fb7185 100%);
-  filter: blur(80px);
-  opacity: 0.55;
-}
-
-.orbIndigo {
-  position: absolute;
-  top: -100px;
-  right: -80px;
-  width: 540px;
-  height: 540px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #93c5fd 0%, #a5b4fc 100%);
-  filter: blur(80px);
-  opacity: 0.55;
-}
-
+.orbCoral,
+.orbIndigo,
 .orbMint {
-  position: absolute;
-  bottom: -160px;
-  left: 32%;
-  width: 580px;
-  height: 480px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #6ee7b7 0%, #e0e7ff 100%);
-  filter: blur(80px);
-  opacity: 0.55;
+  display: none;
 }
 
 /* Detached Left Floating Dark Pill Rail (52px) */
@@ -84,7 +60,7 @@
   border-radius: 50%;
   border: 0;
   background: transparent;
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.78);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -96,21 +72,21 @@
 
 .railBtn:hover {
   color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(255, 255, 255, 0.14);
 }
 
 .railBtn:active {
-  transform: scale(0.95);
+  transform: scale(0.97);
 }
 
 .railBtnActive {
   background-color: #ffffff;
-  color: #141518;
+  color: #0b101b;
 }
 
 .railBtnActive:hover {
   background-color: #ffffff;
-  color: #141518;
+  color: #0b101b;
 }
 
 /* Main Workspace */
@@ -146,10 +122,18 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background-color: #e63935;
+  background-color: var(--cobalt);
   color: #ffffff;
   display: grid;
   place-items: center;
+}
+
+.brandMascot {
+  width: 30px;
+  height: 34px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
 }
 
 .brandName {
@@ -157,10 +141,10 @@
   font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #141518;
+  color: var(--ink-dark);
 }
 
-/* Center Sliding Pill Nav — Frosted Glass Track + 3D Embossed Thumb */
+/* Center Sliding Pill Nav — Monoline Cream Track + 3D Embossed Obsidian Thumb */
 .topPillTrack {
   position: relative;
   display: inline-grid;
@@ -168,7 +152,6 @@
   padding: 4px;
   border-radius: 999px;
   background: var(--glass-bg);
-  backdrop-filter: var(--glass-backdrop);
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
@@ -195,11 +178,15 @@
   border-radius: 999px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #6b7280;
+  color: var(--text-secondary);
   cursor: pointer;
   text-align: center;
-  transition: color 200ms ease;
+  transition: color 200ms ease, transform 120ms var(--ease-snappy);
   white-space: nowrap;
+}
+
+.topPillBtn:active {
+  transform: scale(0.97);
 }
 
 .topPillBtnActive {
@@ -277,7 +264,7 @@
 }
 
 .inlineKpiItem {
-  padding: 0 18px;
+  padding: 0 14px;
   display: flex;
   flex-direction: column;
 }
@@ -292,16 +279,17 @@
 
 .inlineKpiVal {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
   color: #141518;
 }
 
 .inlineKpiLabel {
-  font-size: 11.5px;
+  font-size: 10.5px;
+  font-weight: 500;
   color: #6b7280;
 }
 
@@ -321,11 +309,11 @@
   }
 }
 
-/* Global Auto-Fading Alert Toast Stack */
+/* Global Auto-Fading White Notification Stack */
 .alertStack {
   position: fixed;
-  top: 18px;
-  right: 22px;
+  top: 84px;
+  right: 24px;
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
@@ -339,42 +327,81 @@
   pointer-events: auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: 10px;
+  padding: 11px 12px;
   border-radius: 16px;
-  background: rgba(11, 16, 27, 0.88);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  font-size: 0.82rem;
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  color: #0b101b;
+  font-family: var(--font-sans);
+  font-size: 13px;
   font-weight: 500;
-  box-shadow: var(--shadow-popout);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  box-shadow: 0 18px 38px -12px rgba(11, 16, 27, 0.16);
 }
 
-.alertError {
-  background-color: #e63935;
+.alertIconBox {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
 }
 
-.alertSuccess {
-  background-color: #141518;
-  border-left: 4px solid #22c55e;
+.iconSuccess {
+  background: #ecfdf3;
+  color: #15803d;
 }
 
-.alertWarning {
-  background-color: #141518;
-  border-left: 4px solid #f59e0b;
+.iconLavender {
+  background: var(--accent-lavender-soft);
+  color: #6d28d9;
+}
+
+.iconInfo {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.iconWarning {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.iconError {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.iconRose {
+  background: #fff1f2;
+  color: #be123c;
+}
+
+.alertMsg {
+  flex: 1;
+  min-width: 0;
 }
 
 .alertDismiss {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  opacity: 0.8;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #e4e7ec;
+  background: #f8fafc;
+  color: #52525b;
   cursor: pointer;
   display: grid;
   place-items: center;
-  padding: 2px;
+  flex-shrink: 0;
+}
+
+.alertDismiss:hover {
+  background: #f1f5f9;
+  color: #0b101b;
 }
 
 .mobileDock {
@@ -400,7 +427,7 @@
 
 .dockBtnActive {
   background-color: #ffffff;
-  color: #141518;
+  color: #0b101b;
 }
 
 @media (max-width: 980px) {
@@ -415,23 +442,124 @@
   }
 
   .mainWrap {
-    padding: 14px 14px 92px;
+    padding: 14px 14px calc(118px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .alertStack {
+    top: auto;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    left: 14px;
+    right: 14px;
+    width: auto;
+    max-width: none;
+    flex-direction: column-reverse;
+  }
+
+  .inlineKpiStrip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+    width: 100%;
+  }
+
+  .inlineKpiItem {
+    padding: 8px 12px;
+    background: #ffffff;
+    border: 1px solid #e4e7ec;
+    border-radius: 12px;
   }
 
   .mobileDock {
     position: fixed;
-    left: 16px;
-    right: 16px;
-    bottom: calc(14px + env(safe-area-inset-bottom));
-    z-index: 40;
+    left: 14px;
+    right: 14px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
     display: flex;
     align-items: center;
     justify-content: space-around;
     padding: 6px 8px;
     border-radius: 999px;
-    background: rgba(11, 16, 27, 0.9);
-    backdrop-filter: blur(18px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 16px 32px -8px rgba(11, 16, 27, 0.38);
+    background: var(--obsidian-emboss-bg);
+    box-shadow: var(--obsidian-emboss-shadow);
+    border: 1px solid rgba(255, 255, 255, 0.16);
   }
+}
+
+.moreBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(11, 16, 27, 0.34);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 16px calc(84px + env(safe-area-inset-bottom, 0px));
+}
+
+.moreSheet {
+  width: 100%;
+  max-width: 420px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(22px) saturate(1.4);
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: 0 24px 48px -12px rgba(11, 16, 27, 0.24);
+}
+
+.moreSheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: #111111;
+  margin-bottom: 12px;
+}
+
+.moreCloseBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #e4e7ec;
+  background: #ffffff;
+  color: #111111;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.moreSheetGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.moreItemBtn {
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid #e4e7ec;
+  background: #ffffff;
+  color: #111111;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 120ms var(--ease-snappy);
+}
+
+.moreItemBtn:active {
+  transform: scale(0.97);
+}
+
+.moreItemBtnActive {
+  background: var(--dark-card-gradient);
+  border-color: transparent;
+  color: #ffffff;
 }

@@ -11,19 +11,26 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@oreo-design/doodle-icons": "^0.3.2",
+    "@phosphor-icons/react": "^2.1.10",
     "gsap": "^3.15.1",
     "lucide-react": "^1.85.0",
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
-    "roughjs": "^4.6.6"
+    "roughjs": "^4.6.6",
+    "svg2roughjs": "^3.2.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "axe-core": "^4.14.1",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }

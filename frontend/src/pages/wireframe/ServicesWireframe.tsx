@@ -23,16 +23,16 @@ export function ServicesWireframe() {
     setDurationHours('2.0');
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const res = editing
-      ? updateService({
+      ? await updateService({
           ServiceID: editing.ServiceID,
           ServiceName: serviceName,
           Price: Number(price),
           DurationHours: Number(durationHours),
         })
-      : addService({
+      : await addService({
           ServiceName: serviceName,
           Price: Number(price),
           DurationHours: Number(durationHours),

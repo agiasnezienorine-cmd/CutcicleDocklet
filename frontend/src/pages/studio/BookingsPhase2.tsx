@@ -1,4 +1,6 @@
-import { useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { DoodleIcon } from '@oreo-design/doodle-icons';
 import {
   ArrowUpRight,
   Check,
@@ -8,10 +10,19 @@ import {
   ChevronUp,
   Clock,
   Plus,
-  Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import {
+  CheckCircle,
+  Clock as PhClock,
+  WarningCircle,
+  XCircle,
+} from '@phosphor-icons/react';
+import { ClientDoodleAvatar } from '../../components/ClientAvatars';
+import { StudioDatePicker } from '../../components/ui/StudioDatePicker';
+import { StudioModal } from '../../components/ui/StudioModal';
+import { StudioTimePicker } from '../../components/ui/StudioTimePicker';
 import {
   useStore,
   type AppointmentRow,
@@ -74,12 +85,25 @@ export function BookingsPhase2() {
     services,
     saveAppointment,
     updateAppointmentStatus,
-    deleteAppointment,
     getAppointmentTotal,
     getAppointmentPaid,
   } = useStore();
 
-  const [mode, setMode] = useState<CalendarMode>('Weekly');
+  const [mode, setMode] = useState<CalendarMode>(() =>
+    typeof window !== 'undefined' && window.innerWidth <= 640 ? 'Daily' : 'Weekly'
+  );
+  const [isMobileView, setIsMobileView] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobileView(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
   const [focusDate, setFocusDate] = useState('2026-12-02');
   const [statusFilters, setStatusFilters] = useState<AppointmentStatus[]>([
     'Booked',
@@ -115,6 +139,7 @@ export function BookingsPhase2() {
   const [selectedServiceIds, setSelectedServiceIds] = useState<number[]>([1]);
   const [formError, setFormError] = useState('');
   const [shakeModal, setShakeModal] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   // Cursor-Hover Frosted iOS Popover + Quick Inline Editing
   const [hoveredAppt, setHoveredAppt] = useState<{
@@ -124,8 +149,6 @@ export function BookingsPhase2() {
     pinned: boolean;
   } | null>(null);
   const [inlineNote, setInlineNote] = useState('');
-  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const focusYear = Number(focusDate.slice(0, 4));
   const focusMonth = Number(focusDate.slice(5, 7)) - 1;
@@ -203,7 +226,7 @@ export function BookingsPhase2() {
     });
     if (!conflict) return '';
     const conflictCust = customers.find((c) => c.CustomerID === conflict.CustomerID);
-    return `BR8 Conflict: Overlaps ${conflictCust?.FullName ?? 'existing set'} (${conflict.ApptDateTime.slice(11, 16)}–${conflict.ApptEndTime.slice(11, 16)}) + 30m prep.`;
+    return `This time overlaps ${conflictCust?.FullName ?? 'another appointment'} (${conflict.ApptDateTime.slice(11, 16)}–${conflict.ApptEndTime.slice(11, 16)}) or its 30-minute prep window.`;
   }, [appointments, customers, editingId, modalDate, modalEndTime, modalTime, status]);
 
   const shiftFocus = (deltaDays: number) => {
@@ -251,28 +274,34 @@ export function BookingsPhase2() {
     reader.readAsDataURL(file);
   };
 
-  const handleSaveBooking = (e: FormEvent) => {
+  const handleSaveBooking = async (e: FormEvent) => {
     e.preventDefault();
-    const res = saveAppointment({
-      AppointmentID: editingId,
-      CustomerID: customerId,
-      ApptDateTime: `${modalDate}T${modalTime}`,
-      BookingSource: bookingSource,
-      WithHairService: withHairService,
-      DesignNote: designNote,
-      DesignReceived: Boolean(inspoImageUrl) || designReceived,
-      InspoImageUrl: inspoImageUrl,
-      InspoFileName: inspoFileName,
-      Status: status,
-      ServiceIDs: selectedServiceIds,
-    });
-    if (!res.ok) {
-      setFormError(res.error ?? 'Could not save appointment.');
-      setShakeModal(true);
-      setTimeout(() => setShakeModal(false), 260);
-      return;
+    if (saving) return;
+    setSaving(true);
+    try {
+      const res = await saveAppointment({
+        AppointmentID: editingId,
+        CustomerID: customerId,
+        ApptDateTime: `${modalDate}T${modalTime}`,
+        BookingSource: bookingSource,
+        WithHairService: withHairService,
+        DesignNote: designNote,
+        DesignReceived: Boolean(inspoImageUrl) || designReceived,
+        InspoImageUrl: inspoImageUrl,
+        InspoFileName: inspoFileName,
+        Status: status,
+        ServiceIDs: selectedServiceIds,
+      });
+      if (!res.ok) {
+        setFormError(res.error ?? 'Could not save appointment.');
+        setShakeModal(true);
+        setTimeout(() => setShakeModal(false), 260);
+        return;
+      }
+      setModalOpen(false);
+    } finally {
+      setSaving(false);
     }
-    setModalOpen(false);
   };
 
   const openEditModal = (appt: AppointmentRow) => {
@@ -299,30 +328,50 @@ export function BookingsPhase2() {
   };
 
   const openPopoverFor = (appt: AppointmentRow, rect: DOMRect, pinned: boolean) => {
-    const left = Math.min(window.innerWidth - 326, Math.max(16, rect.right + 10));
-    const top = Math.min(window.innerHeight - 380, Math.max(16, rect.top));
+    const popW = Math.min(316, window.innerWidth - 24);
+    const fitsRight = rect.right + 10 + popW <= window.innerWidth - 12;
+    const fitsLeft = rect.left - 10 - popW >= 12;
+    const rawLeft = fitsRight
+      ? rect.right + 10
+      : fitsLeft
+        ? rect.left - popW - 10
+        : window.innerWidth - popW - 12;
+    const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rawLeft));
+    const top = Math.max(12, Math.min(window.innerHeight - 390, rect.top));
     setInlineNote(appt.DesignNote);
     setHoveredAppt({ appt, top, left, pinned });
   };
 
-  const handleBlockMouseEnter = (appt: AppointmentRow, el: HTMLElement) => {
-    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-    if (hoveredAppt?.pinned) return;
-    const rect = el.getBoundingClientRect();
-    hoverTimerRef.current = setTimeout(() => {
-      openPopoverFor(appt, rect, false);
-    }, 120);
-  };
+  useEffect(() => {
+    if (!modalOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [modalOpen]);
 
-  const handleBlockMouseLeave = () => {
-    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
-    if (hoveredAppt?.pinned) return;
-    closeTimerRef.current = setTimeout(() => {
-      setHoveredAppt((cur) => (cur?.pinned ? cur : null));
-    }, 180);
-  };
+  useEffect(() => {
+    if (!hoveredAppt) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setHoveredAppt(null);
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-appt-popover="true"]') || target?.closest('[data-appt-block="true"]')) {
+        return;
+      }
+      setHoveredAppt(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [hoveredAppt]);
 
-  const commitInlineDesignUpdate = (
+  const commitInlineDesignUpdate = async (
     appt: AppointmentRow,
     patch: { DesignReceived?: boolean; DesignNote?: string }
   ) => {
@@ -331,7 +380,7 @@ export function BookingsPhase2() {
       .map((as) => as.ServiceID);
     const nextReceived = patch.DesignReceived ?? appt.DesignReceived;
     const nextNote = patch.DesignNote ?? appt.DesignNote;
-    saveAppointment({
+    const res = await saveAppointment({
       AppointmentID: appt.AppointmentID,
       CustomerID: appt.CustomerID,
       ApptDateTime: appt.ApptDateTime,
@@ -342,18 +391,20 @@ export function BookingsPhase2() {
       Status: appt.Status,
       ServiceIDs: sids.length > 0 ? sids : [1],
     });
-    setHoveredAppt((cur) =>
-      cur && cur.appt.AppointmentID === appt.AppointmentID
-        ? { ...cur, appt: { ...cur.appt, DesignReceived: nextReceived, DesignNote: nextNote } }
-        : cur
-    );
+    if (res.ok) {
+      setHoveredAppt((cur) =>
+        cur && cur.appt.AppointmentID === appt.AppointmentID
+          ? { ...cur, appt: { ...cur.appt, DesignReceived: nextReceived, DesignNote: nextNote } }
+          : cur
+      );
+    }
   };
 
   return (
     <div className={styles.bookingsLayout}>
       {/* Left 268px Sidebar — Pure #FFFFFF Cards */}
       <aside className={styles.sidebar}>
-        {/* Mini Month Calendar */}
+        {/* Mini Month Calendar (iOS Calendar Surface) */}
         <div className={styles.miniCalCard}>
           <div className={styles.miniCalHeader}>
             <span>{monthLabel}</span>
@@ -374,29 +425,41 @@ export function BookingsPhase2() {
             ))}
           </div>
           <div className={styles.calDays}>
-            {monthCells.map((cell) =>
-              cell.inMonth ? (
+            {monthCells.map((cell) => {
+              if (!cell.inMonth) return <span key={cell.iso} className={styles.calDayMuted} />;
+              const hasAppt = appointments.some((a) => a.ApptDateTime.startsWith(cell.iso) && a.Status !== 'Cancelled');
+              const isSelected = cell.iso === focusDate;
+              return (
                 <button
                   key={cell.iso}
                   type="button"
-                  className={`${styles.calDayBtn} ${cell.iso === focusDate ? styles.calDaySelected : ''}`}
+                  className={`${styles.calDayBtn} ${isSelected ? styles.calDaySelected : ''}`}
                   onClick={() => setFocusDate(cell.iso)}
                 >
-                  {cell.day}
+                  <span>{cell.day}</span>
+                  {hasAppt ? (
+                    <span
+                      className={styles.calApptDot}
+                      style={{ backgroundColor: isSelected ? '#FFFFFF' : '#111111' }}
+                    />
+                  ) : null}
                 </button>
-              ) : (
-                <span key={cell.iso} className={styles.calDayMuted} />
-              )
-            )}
+              );
+            })}
           </div>
         </div>
 
-        {/* Next Set + 30m Prep Card — Pure #FFFFFF with 1px #E4E7EC */}
+        {/* Next Set + 30m Prep Card — Dark Ink Anchor */}
         <div className={styles.nextSetCard}>
           <span className={styles.nextSetEyebrow}>Next Set Reminder</span>
           {nextSet ? (
             <>
-              <div className={styles.nextSetTitle}>{nextSetCustomer?.FullName ?? 'Booked Client'}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ filter: 'invert(1)', display: 'inline-flex', flexShrink: 0 }}>
+                  <ClientDoodleAvatar customerId={nextSet.CustomerID} size={38} />
+                </span>
+                <div className={styles.nextSetTitle}>{nextSetCustomer?.FullName ?? 'Booked Client'}</div>
+              </div>
               <div className={styles.nextSetSub}>
                 <Clock size={13} strokeWidth={1.5} />
                 <span>
@@ -428,7 +491,12 @@ export function BookingsPhase2() {
               </div>
             </>
           ) : (
-            <div className={styles.nextSetSub}>No upcoming booked sets.</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <div className={styles.nextSetSub}>No upcoming booked sets.</div>
+              <span style={{ color: '#FFFFFF', opacity: 0.9 }} aria-hidden="true">
+                <DoodleIcon name="calendar" size={32} boilId="boil" />
+              </span>
+            </div>
           )}
         </div>
 
@@ -507,7 +575,7 @@ export function BookingsPhase2() {
         </div>
       </aside>
 
-      {/* Main Right Calendar Grid — Pure #FFFFFF */}
+      {/* Main Right Calendar Grid — Hand-Sketched Monoline Grid */}
       <section className={styles.calendarCard}>
         <div className={styles.calToolbar}>
           <div className={styles.calDateNav}>
@@ -547,24 +615,64 @@ export function BookingsPhase2() {
                 const dayAppts = filteredAppointments.filter((a) =>
                   a.ApptDateTime.startsWith(cell.iso)
                 );
+                const isSelected = cell.iso === focusDate;
                 return (
-                  <div key={cell.iso} className={styles.monthCell}>
+                  <div
+                    key={cell.iso}
+                    className={`${styles.monthCell} ${isSelected ? styles.monthCellSelected : ''}`}
+                    onClick={() => {
+                      setFocusDate(cell.iso);
+                      if (isMobileView) setMode('Daily');
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        setFocusDate(cell.iso);
+                        if (isMobileView) setMode('Daily');
+                      }
+                    }}
+                  >
                     <strong className="tabular" style={{ fontSize: 12 }}>
                       {cell.day}
                     </strong>
-                    {dayAppts.map((a) => {
-                      const c = customers.find((cu) => cu.CustomerID === a.CustomerID);
-                      return (
-                        <button
-                          key={a.AppointmentID}
-                          type="button"
-                          className={styles.tagChip}
-                          onClick={() => openEditModal(a)}
-                        >
-                          {a.ApptDateTime.slice(11, 16)} {c?.FullName.split(' ')[0]}
-                        </button>
-                      );
-                    })}
+                    {isMobileView ? (
+                      dayAppts.length > 0 ? (
+                        <div className={styles.monthDotRow}>
+                          {dayAppts.slice(0, 3).map((a) => (
+                            <span
+                              key={a.AppointmentID}
+                              className={styles.monthDot}
+                              style={{
+                                backgroundColor:
+                                  a.Status === 'Completed'
+                                    ? '#22C55E'
+                                    : a.Status === 'Cancelled' || a.Status === 'No-show'
+                                      ? '#E5484D'
+                                      : '#7C3AED',
+                              }}
+                            />
+                          ))}
+                        </div>
+                      ) : null
+                    ) : (
+                      dayAppts.map((a) => {
+                        const c = customers.find((cu) => cu.CustomerID === a.CustomerID);
+                        return (
+                          <button
+                            key={a.AppointmentID}
+                            type="button"
+                            className={styles.tagChip}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditModal(a);
+                            }}
+                          >
+                            {a.ApptDateTime.slice(11, 16)} {c?.FullName.split(' ')[0]}
+                          </button>
+                        );
+                      })
+                    )}
                   </div>
                 );
               })}
@@ -574,21 +682,37 @@ export function BookingsPhase2() {
             <div className={styles.timeGrid}>
               <div
                 className={styles.gridHead}
-                style={{ gridTemplateColumns: `64px repeat(${visibleDays.length}, minmax(0, 1fr))` }}
+                style={{
+                  gridTemplateColumns:
+                    visibleDays.length === 1
+                      ? isMobileView
+                        ? '42px minmax(0, 1fr)'
+                        : '58px minmax(0, 1fr)'
+                      : isMobileView
+                        ? `32px repeat(${visibleDays.length}, minmax(0, 1fr))`
+                        : `58px repeat(${visibleDays.length}, minmax(0, 1fr))`,
+                }}
               >
-                <div className={styles.tzCell}>GMT+08</div>
+                <div className={styles.tzCell}>{isMobileView ? 'PHT' : 'GMT+08'}</div>
                 {visibleDays.map((iso) => {
                   const d = new Date(`${iso}T12:00:00`);
-                  const dayLong = d.toLocaleDateString('en-US', { weekday: 'long' });
+                  const dayLabel = isMobileView && mode === 'Weekly'
+                    ? d.toLocaleDateString('en-US', { weekday: 'narrow' })
+                    : d.toLocaleDateString('en-US', { weekday: 'long' });
                   const isSelected = iso === focusDate;
                   return (
                     <button
                       key={iso}
                       type="button"
-                      onClick={() => setFocusDate(iso)}
+                      onClick={() => {
+                        setFocusDate(iso);
+                        if (isMobileView && mode === 'Weekly' && iso === focusDate) {
+                          setMode('Daily');
+                        }
+                      }}
                       className={`${styles.dayHeadCard} ${isSelected ? styles.dayHeadActive : ''}`}
                     >
-                      <span className={styles.dayHeadName}>{dayLong}</span>
+                      <span className={styles.dayHeadName}>{dayLabel}</span>
                       <span className={styles.dayHeadNum}>{iso.slice(8)}</span>
                     </button>
                   );
@@ -597,12 +721,23 @@ export function BookingsPhase2() {
 
               <div
                 className={styles.gridBody}
-                style={{ gridTemplateColumns: `64px repeat(${visibleDays.length}, minmax(0, 1fr))` }}
+                style={{
+                  gridTemplateColumns:
+                    visibleDays.length === 1
+                      ? isMobileView
+                        ? '42px minmax(0, 1fr)'
+                        : '58px minmax(0, 1fr)'
+                      : isMobileView
+                        ? `32px repeat(${visibleDays.length}, minmax(0, 1fr))`
+                        : `58px repeat(${visibleDays.length}, minmax(0, 1fr))`,
+                }}
               >
                 <div className={styles.timeAxis}>
                   {HOURS.map((h) => (
                     <div key={h} className={styles.timeSlotLabel}>
-                      {formatHourLabel(h)}
+                      {isMobileView
+                        ? `${h > 12 ? h - 12 : h}${h >= 12 ? 'p' : 'a'}`
+                        : formatHourLabel(h)}
                     </div>
                   ))}
                 </div>
@@ -611,6 +746,17 @@ export function BookingsPhase2() {
                   const dayAppts = filteredAppointments.filter((a) => a.ApptDateTime.startsWith(iso));
                   return (
                     <div key={iso} className={styles.dayCol} style={{ height: HOURS.length * ROW_HEIGHT }}>
+                      {visibleDays.length === 1 && dayAppts.length === 0 ? (
+                        <div className={styles.dailyEmptyState}>
+                          <img
+                            src="/monoline/carlyn-owner.svg"
+                            alt="cLaws & Order"
+                            style={{ width: 42, height: 42, objectFit: 'contain' }}
+                          />
+                          <strong>A little breathing room.</strong>
+                          <span>No appointments today.</span>
+                        </div>
+                      ) : null}
                       {dayAppts.map((appt) => {
                         const startH = Number(appt.ApptDateTime.slice(11, 13));
                         const startM = Number(appt.ApptDateTime.slice(14, 16));
@@ -619,28 +765,94 @@ export function BookingsPhase2() {
                         const topPx = Math.max(0, (startH - 8 + startM / 60) * ROW_HEIGHT - 20);
                         const durPx = Math.max(98, (endH + endM / 60 - (startH + startM / 60)) * ROW_HEIGHT + 20);
                         const cust = customers.find((c) => c.CustomerID === appt.CustomerID);
+                        const svcNames = appointmentServices
+                          .filter((as) => as.AppointmentID === appt.AppointmentID)
+                          .map((as) => services.find((s) => s.ServiceID === as.ServiceID)?.ServiceName)
+                          .filter(Boolean)
+                          .join(', ');
                         const total = getAppointmentTotal(appt.AppointmentID);
                         const paid = getAppointmentPaid(appt.AppointmentID);
                         const isPinned =
                           hoveredAppt?.appt.AppointmentID === appt.AppointmentID && hoveredAppt.pinned;
-                        const statusDotColor =
+                        const isCancelled = appt.Status === 'Cancelled';
+                        const overlapsActiveInDay =
+                          isCancelled &&
+                          dayAppts.some((other) => {
+                            if (other.AppointmentID === appt.AppointmentID) return false;
+                            if (other.Status !== 'Booked' && other.Status !== 'Completed') return false;
+                            const s1 = new Date(appt.ApptDateTime).getTime();
+                            const e1 = new Date(appt.ApptEndTime).getTime();
+                            const s2 = new Date(other.ApptDateTime).getTime() - 30 * 60 * 1000;
+                            const e2 = new Date(other.ApptEndTime).getTime();
+                            return s1 < e2 && e1 > s2;
+                          });
+
+                        const statusVariantClass =
                           appt.Status === 'Completed'
-                            ? '#22C55E'
-                            : appt.Status === 'Cancelled' || appt.Status === 'No-show'
-                              ? '#E5484D'
-                              : '#0B101B';
+                            ? styles.apptBlockCompleted
+                            : appt.Status === 'Cancelled'
+                              ? styles.apptBlockCancelled
+                              : appt.Status === 'No-show'
+                                ? styles.apptBlockNoShow
+                                : styles.apptBlockBooked;
+                        const statusPillClass =
+                          appt.Status === 'Completed'
+                            ? styles.apptStatusCompleted
+                            : appt.Status === 'Cancelled'
+                              ? styles.apptStatusCancelled
+                              : appt.Status === 'No-show'
+                                ? styles.apptStatusNoShow
+                                : styles.apptStatusBooked;
+                        const StatusIcon =
+                          appt.Status === 'Completed'
+                            ? CheckCircle
+                            : appt.Status === 'Cancelled'
+                              ? XCircle
+                              : appt.Status === 'No-show'
+                                ? WarningCircle
+                                : PhClock;
+                        const compactWeekly = isMobileView && mode === 'Weekly';
+
+                        if (overlapsActiveInDay) {
+                          return (
+                            <div
+                              key={appt.AppointmentID}
+                              className={styles.cancelledOverlapWrap}
+                              style={{ top: Math.max(0, topPx + durPx - 28) }}
+                              data-appt-block="true"
+                              data-cancelled-compact="true"
+                            >
+                              <button
+                                type="button"
+                                className={styles.cancelledCompactPill}
+                                onClick={(e) =>
+                                  openPopoverFor(appt, e.currentTarget.getBoundingClientRect(), true)
+                                }
+                              >
+                                <XCircle size={12} weight="duotone" aria-hidden="true" />
+                                <span>
+                                  Cancelled • {cust?.FullName.split(' ')[0] ?? 'Set'} ({appt.ApptDateTime.slice(11, 16)})
+                                </span>
+                              </button>
+                            </div>
+                          );
+                        }
 
                         return (
                           <div
                             key={appt.AppointmentID}
                             className={styles.apptSlotWrap}
-                            style={{ top: topPx, height: durPx }}
-                            onMouseEnter={(e) => handleBlockMouseEnter(appt, e.currentTarget)}
-                            onMouseLeave={handleBlockMouseLeave}
+                            style={{
+                              top: topPx,
+                              height: durPx,
+                              zIndex: isCancelled ? 1 : 3,
+                            }}
+                            data-appt-block="true"
                           >
-                            <div className={styles.prepStrip}>30m prep</div>
                             <div
-                              className={`${styles.apptBlock} ${isPinned ? styles.apptBlockPinned : ''}`}
+                              className={`${styles.apptBlock} ${statusVariantClass} ${
+                                compactWeekly ? styles.apptBlockCompact : ''
+                              } ${isPinned ? styles.apptBlockPinned : ''}`}
                               onClick={(e) =>
                                 openPopoverFor(appt, e.currentTarget.getBoundingClientRect(), true)
                               }
@@ -652,20 +864,38 @@ export function BookingsPhase2() {
                                 }
                               }}
                             >
-                              <div className={styles.apptNameRow}>
-                                <span
-                                  className={styles.statusDotInline}
-                                  style={{ backgroundColor: statusDotColor }}
-                                  title={appt.Status}
-                                />
-                                <div className={styles.apptBlockClient}>
-                                  {cust?.FullName ?? 'Client'}
-                                </div>
-                              </div>
-                              <div className={styles.apptBlockTime}>
-                                {appt.ApptDateTime.slice(11, 16)}–{appt.ApptEndTime.slice(11, 16)} • ₱
-                                {paid}/{total}
-                              </div>
+                              {compactWeekly ? (
+                                <>
+                                  <div className={styles.apptCompactName}>
+                                    {cust?.FullName.split(' ')[0] ?? 'Set'}
+                                  </div>
+                                  <div className={styles.apptCompactTime}>
+                                    {appt.ApptDateTime.slice(11, 16)}
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  <div className={styles.apptNameRow}>
+                                    <span className={styles.apptAvatarRing}>
+                                      <ClientDoodleAvatar customerId={appt.CustomerID} size={20} />
+                                    </span>
+                                    <div className={styles.apptBlockClient}>
+                                      {cust?.FullName ?? 'Client'}
+                                    </div>
+                                  </div>
+                                  <span className={`${styles.apptStatusPill} ${statusPillClass}`}>
+                                    <StatusIcon size={11} weight="duotone" aria-hidden="true" />
+                                    {appt.Status}
+                                  </span>
+                                  {svcNames ? (
+                                    <div className={styles.apptBlockService}>{svcNames}</div>
+                                  ) : null}
+                                  <div className={styles.apptBlockTime}>
+                                    {appt.ApptDateTime.slice(11, 16)}–{appt.ApptEndTime.slice(11, 16)} • ₱
+                                    {paid}/{total}
+                                  </div>
+                                </>
+                              )}
                             </div>
                           </div>
                         );
@@ -679,8 +909,8 @@ export function BookingsPhase2() {
         )}
       </section>
 
-      {/* Cursor-Hover Frosted iOS Popover + Quick Inline Editing (21131.jpg) */}
-      {hoveredAppt ? (() => {
+      {/* Click-to-Open Viewport-Clamped Appointment Details Popover */}
+      {hoveredAppt && typeof document !== 'undefined' ? (() => {
         const appt =
           appointments.find((a) => a.AppointmentID === hoveredAppt.appt.AppointmentID) ??
           hoveredAppt.appt;
@@ -688,24 +918,17 @@ export function BookingsPhase2() {
         const hasAllergy = Boolean(cust && cust.Allergies.toLowerCase() !== 'none');
         const items = appointmentServices.filter((as) => as.AppointmentID === appt.AppointmentID);
 
-        return (
+        return createPortal(
           <div
+            data-appt-popover="true"
             className={styles.iosHoverPopover}
             style={{ top: hoveredAppt.top, left: hoveredAppt.left }}
-            onMouseEnter={() => {
-              if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-            }}
-            onMouseLeave={handleBlockMouseLeave}
+            role="dialog"
+            aria-label={`Appointment details for ${cust?.FullName ?? 'Client'}`}
           >
             <div className={styles.popHeader}>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                <div className={styles.popAvatar}>
-                  {(cust?.FullName ?? 'C')
-                    .split(' ')
-                    .slice(0, 2)
-                    .map((p) => p[0])
-                    .join('')}
-                </div>
+                <ClientDoodleAvatar customerId={appt.CustomerID} size={36} />
                 <div>
                   <div className={styles.popName}>{cust?.FullName ?? 'Client'}</div>
                   <div className={styles.popSub}>
@@ -755,7 +978,7 @@ export function BookingsPhase2() {
               <div className={styles.timelineItem}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#667085' }}>
                   <span className={styles.timelineDot} style={{ backgroundColor: '#98A2B3' }} />
-                  Prep Buffer (BR8)
+                  Prep Buffer
                 </span>
                 <span className="tabular" style={{ color: '#667085' }}>
                   30m
@@ -796,7 +1019,7 @@ export function BookingsPhase2() {
                 commitInlineDesignUpdate(appt, { DesignReceived: !appt.DesignReceived })
               }
             >
-              <span style={{ fontSize: 12, fontWeight: 600 }}>Design Received (BR9)</span>
+              <span style={{ fontSize: 12, fontWeight: 600 }}>Design Received</span>
               <button
                 type="button"
                 role="switch"
@@ -826,7 +1049,7 @@ export function BookingsPhase2() {
               }}
             />
 
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className={styles.embossFullBtn}
@@ -835,370 +1058,381 @@ export function BookingsPhase2() {
               >
                 Edit Booking <ArrowUpRight size={14} />
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const res = deleteAppointment(appt.AppointmentID);
-                  if (res.ok) setHoveredAppt(null);
-                }}
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: '50%',
-                  border: '1px solid #FECACA',
-                  backgroundColor: '#FEF2F2',
-                  color: '#E5484D',
-                  display: 'grid',
-                  placeItems: 'center',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
-                aria-label="Delete appointment"
-                title="Delete Appointment"
-              >
-                <Trash2 size={15} strokeWidth={2} />
-              </button>
+              {appt.Status !== 'Cancelled' ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await updateAppointmentStatus(appt.AppointmentID, 'Cancelled');
+                    if (res.ok) setHoveredAppt(null);
+                  }}
+                  style={{
+                    height: 36,
+                    padding: '0 12px',
+                    borderRadius: 999,
+                    border: '1px solid #FECACA',
+                    backgroundColor: '#FEF2F2',
+                    color: '#E5484D',
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cancel
+                </button>
+              ) : null}
+              {appt.Status !== 'No-show' ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await updateAppointmentStatus(appt.AppointmentID, 'No-show');
+                    if (res.ok) setHoveredAppt(null);
+                  }}
+                  style={{
+                    height: 36,
+                    padding: '0 12px',
+                    borderRadius: 999,
+                    border: '1px solid #E4E7EC',
+                    backgroundColor: '#F5F6F8',
+                    color: '#667085',
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  No-show
+                </button>
+              ) : null}
             </div>
-          </div>
+          </div>,
+          document.body
         );
       })() : null}
 
-      {/* + New Booking Modal — 1:1 Reference Layout */}
-      {modalOpen ? (
-        <div className={styles.backdrop} onClick={() => setModalOpen(false)}>
-          <div
-            className={`${styles.modalCard} ${shakeModal ? styles.shake : ''}`}
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="new-appt-title"
-          >
-            <div className={styles.modalHeader}>
-              <div className={styles.modalHeaderLeft}>
-                <div className={styles.clockBadge}>
-                  <Clock size={18} strokeWidth={1.5} />
-                </div>
-                <div>
-                  <h2 id="new-appt-title" className={styles.modalTitle}>
-                    New Nail Appointment
-                  </h2>
-                  <p className={styles.modalSub}>
-                    Auto-enforces 30-min studio prep buffer before start
-                  </p>
-                </div>
+      {/* + New Booking / Edit Booking Modal */}
+      <StudioModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingId ? 'Edit Nail Appointment' : 'New Nail Appointment'}
+        subtitle="Auto-enforces 30-min studio prep buffer before start"
+        headerLeading={
+          <div className={styles.clockBadge}>
+            <Clock size={18} strokeWidth={1.5} />
+          </div>
+        }
+        maxWidth={780}
+        shake={shakeModal}
+        onSubmit={handleSaveBooking}
+        footer={
+          <div className={styles.modalFooterBar}>
+            <div className={styles.liveSummary}>
+              <span className={styles.liveDot} />
+              <span>
+                {modalDate} • {modalTime}–{modalEndTime} • Total ₱{modalTotal.toLocaleString()}
+              </span>
+            </div>
+            <div className={styles.footerBtns}>
+              <button type="button" className={styles.outlineBtn} onClick={() => setModalOpen(false)}>
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className={styles.saveBtn}
+                style={{ opacity: saving ? 0.65 : 1 }}
+              >
+                {saving ? 'Saving…' : 'Save Appointment'}
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <div className={styles.modalSplitBody}>
+          {/* Left: Interactive Month Calendar Picker */}
+          <div className={styles.modalCalWrap}>
+            <div className={styles.modalMonthBar}>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                onClick={() => {
+                  const d = new Date(`${modalDate}T12:00:00`);
+                  d.setMonth(d.getMonth() - 1);
+                  setModalDate(d.toISOString().slice(0, 10));
+                }}
+                aria-label="Previous month"
+              >
+                <ChevronLeft size={13} strokeWidth={1.5} />
+              </button>
+              <span>{monthLabel}</span>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                onClick={() => {
+                  const d = new Date(`${modalDate}T12:00:00`);
+                  d.setMonth(d.getMonth() + 1);
+                  setModalDate(d.toISOString().slice(0, 10));
+                }}
+                aria-label="Next month"
+              >
+                <ChevronRight size={13} strokeWidth={1.5} />
+              </button>
+            </div>
+            <div className={styles.calWeekdays}>
+              {WEEKDAYS.map((w) => (
+                <span key={w} className={styles.calWeekday}>
+                  {w.slice(0, 2).toUpperCase()}
+                </span>
+              ))}
+            </div>
+            <div className={styles.calDays}>
+              {monthCells.map((cell) =>
+                cell.inMonth ? (
+                  <button
+                    key={cell.iso}
+                    type="button"
+                    className={`${styles.calDayBtn} ${cell.iso === modalDate ? styles.calDaySelected : ''}`}
+                    onClick={() => setModalDate(cell.iso)}
+                  >
+                    {cell.day}
+                  </button>
+                ) : (
+                  <span key={cell.iso} className={styles.calDayMuted} />
+                )
+              )}
+            </div>
+          </div>
+
+          {/* Right: Stacked Form Inputs */}
+          <div className={styles.modalFormCol}>
+            <label className={styles.fieldLabel}>
+              Customer &amp; Contact *
+              <select
+                className={styles.select}
+                value={customerId}
+                onChange={(e) => setCustomerId(Number(e.target.value))}
+              >
+                {customers.map((c) => (
+                  <option key={c.CustomerID} value={c.CustomerID}>
+                    {c.FullName} • {c.ContactNo || 'No phone'}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className={styles.fieldLabel}>
+              <span>Select Day *</span>
+              <StudioDatePicker
+                value={modalDate}
+                onChange={setModalDate}
+                ariaLabel="Date"
+                required
+              />
+              <div className={styles.iosDayStrip}>
+                {getWeekDates(modalDate).map((iso) => {
+                  const d = new Date(`${iso}T12:00:00`);
+                  const active = iso === modalDate;
+                  return (
+                    <button
+                      key={iso}
+                      type="button"
+                      className={`${styles.iosDayTile} ${active ? styles.iosDayTileActive : ''}`}
+                      onClick={() => setModalDate(iso)}
+                    >
+                      <span style={{ fontSize: 10.5, opacity: 0.72 }}>
+                        {WEEKDAYS[d.getDay()]}
+                      </span>
+                      <strong className="tabular" style={{ fontSize: 13.5 }}>
+                        {iso.slice(8)}
+                      </strong>
+                    </button>
+                  );
+                })}
               </div>
-              <button type="button" className={styles.iconBtn} onClick={() => setModalOpen(false)} aria-label="Close modal">
-                <X size={15} strokeWidth={1.5} />
+            </div>
+
+            <div className={styles.fieldLabel}>
+              <span>Time Slot *</span>
+              <div className={styles.iosTimeGrid}>
+                {[
+                  { val: '09:00', label: '09:00 AM' },
+                  { val: '10:00', label: '10:00 AM' },
+                  { val: '13:30', label: '01:30 PM' },
+                  { val: '15:00', label: '03:00 PM' },
+                  { val: '17:00', label: '05:00 PM' },
+                ].map((slot) => (
+                  <button
+                    key={slot.val}
+                    type="button"
+                    className={`${styles.iosTimePill} ${
+                      !customTimeOpen && modalTime === slot.val ? styles.iosTimePillActive : ''
+                    }`}
+                    onClick={() => {
+                      setCustomTimeOpen(false);
+                      setModalTime(slot.val);
+                    }}
+                  >
+                    {slot.label}
+                  </button>
+                ))}
+              </div>
+              <StudioTimePicker
+                value={modalTime}
+                onChange={(t) => {
+                  setModalTime(t);
+                  setCustomTimeOpen(true);
+                }}
+                ariaLabel="Start Time"
+                required
+              />
+              <div className={styles.darkTimeBadge}>
+                <span>Start {modalTime} → End {modalEndTime}</span>
+                <span style={{ opacity: 0.72 }}>+ 30m prep</span>
+              </div>
+            </div>
+
+            {br8OverlapError || formError ? (
+              <div className={styles.errorBanner}>{br8OverlapError || formError}</div>
+            ) : null}
+
+            <div className={styles.fieldLabel}>
+              <span>Services *</span>
+              <div className={styles.servicePills}>
+                {services.map((s) => {
+                  const active = selectedServiceIds.includes(s.ServiceID);
+                  return (
+                    <button
+                      key={s.ServiceID}
+                      type="button"
+                      className={`${styles.servicePill} ${active ? styles.servicePillActive : ''}`}
+                      onClick={() => toggleService(s.ServiceID)}
+                    >
+                      {s.ServiceName} (₱
+                      {withHairService && s.ServiceName.toLowerCase() !== 'removal'
+                        ? 300
+                        : s.Price}
+                      )
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <label className={styles.fieldLabel}>
+              Booking Source
+              <select
+                className={styles.select}
+                value={bookingSource}
+                onChange={(e) => setBookingSource(e.target.value as BookingSource)}
+              >
+                {ALL_SOURCES.map((src) => (
+                  <option key={src} value={src}>
+                    {src}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className={styles.iosToggleRow} onClick={() => setWithHairService((v) => !v)}>
+              <span>With Hair Service (₱300 Promo)</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={withHairService}
+                className={`${styles.iosSwitch} ${withHairService ? styles.iosSwitchOn : ''}`}
+              >
+                <span className={styles.iosKnob} />
               </button>
             </div>
 
-            <form onSubmit={handleSaveBooking}>
-              <div className={styles.modalSplitBody}>
-                {/* Left: Interactive Month Calendar Picker */}
-                <div className={styles.modalCalWrap}>
-                  <div className={styles.modalMonthBar}>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      onClick={() => {
-                        const d = new Date(`${modalDate}T12:00:00`);
-                        d.setMonth(d.getMonth() - 1);
-                        setModalDate(d.toISOString().slice(0, 10));
-                      }}
-                      aria-label="Previous month"
-                    >
-                      <ChevronLeft size={13} strokeWidth={1.5} />
-                    </button>
-                    <span>{monthLabel}</span>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      onClick={() => {
-                        const d = new Date(`${modalDate}T12:00:00`);
-                        d.setMonth(d.getMonth() + 1);
-                        setModalDate(d.toISOString().slice(0, 10));
-                      }}
-                      aria-label="Next month"
-                    >
-                      <ChevronRight size={13} strokeWidth={1.5} />
-                    </button>
+            <div className={styles.fieldLabel}>
+              <span>Client Nail Inspo Photo (Local Preview Only)</span>
+              {!inspoImageUrl ? (
+                <label
+                  className={styles.inspoDropzone}
+                  onDragOver={(e: DragEvent<HTMLLabelElement>) => e.preventDefault()}
+                  onDrop={(e: DragEvent<HTMLLabelElement>) => {
+                    e.preventDefault();
+                    handleInspoFile(e.dataTransfer.files?.[0]);
+                  }}
+                >
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                      handleInspoFile(e.target.files?.[0])
+                    }
+                  />
+                  <div className={styles.uploadGlowCircle}>
+                    <Upload size={20} strokeWidth={1.75} />
                   </div>
-                  <div className={styles.calWeekdays}>
-                    {WEEKDAYS.map((w) => (
-                      <span key={w} className={styles.calWeekday}>
-                        {w.slice(0, 2).toUpperCase()}
-                      </span>
-                    ))}
-                  </div>
-                  <div className={styles.calDays}>
-                    {monthCells.map((cell) =>
-                      cell.inMonth ? (
-                        <button
-                          key={cell.iso}
-                          type="button"
-                          className={`${styles.calDayBtn} ${cell.iso === modalDate ? styles.calDaySelected : ''}`}
-                          onClick={() => setModalDate(cell.iso)}
-                        >
-                          {cell.day}
-                        </button>
-                      ) : (
-                        <span key={cell.iso} className={styles.calDayMuted} />
-                      )
-                    )}
-                  </div>
-                </div>
-
-                {/* Right: Stacked Form Inputs */}
-                <div className={styles.modalFormCol}>
-                  <label className={styles.fieldLabel}>
-                    Customer &amp; Contact *
-                    <select
-                      className={styles.select}
-                      value={customerId}
-                      onChange={(e) => setCustomerId(Number(e.target.value))}
-                    >
-                      {customers.map((c) => (
-                        <option key={c.CustomerID} value={c.CustomerID}>
-                          {c.FullName} • {c.ContactNo || 'No phone'}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <div className={styles.fieldLabel}>
-                    <span>Select Day *</span>
-                    <div className={styles.iosDayStrip}>
-                      {getWeekDates(modalDate).map((iso) => {
-                        const d = new Date(`${iso}T12:00:00`);
-                        const active = iso === modalDate;
-                        return (
-                          <button
-                            key={iso}
-                            type="button"
-                            className={`${styles.iosDayTile} ${active ? styles.iosDayTileActive : ''}`}
-                            onClick={() => setModalDate(iso)}
-                          >
-                            <span style={{ fontSize: 10.5, opacity: 0.72 }}>
-                              {WEEKDAYS[d.getDay()]}
-                            </span>
-                            <strong className="tabular" style={{ fontSize: 13.5 }}>
-                              {iso.slice(8)}
-                            </strong>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className={styles.fieldLabel}>
-                    <span>Time Slot *</span>
-                    <div className={styles.iosTimeGrid}>
-                      {[
-                        { val: '09:00', label: '09:00 AM' },
-                        { val: '10:00', label: '10:00 AM' },
-                        { val: '13:30', label: '01:30 PM' },
-                        { val: '15:00', label: '03:00 PM' },
-                        { val: '17:00', label: '05:00 PM' },
-                      ].map((slot) => (
-                        <button
-                          key={slot.val}
-                          type="button"
-                          className={`${styles.iosTimePill} ${
-                            !customTimeOpen && modalTime === slot.val ? styles.iosTimePillActive : ''
-                          }`}
-                          onClick={() => {
-                            setCustomTimeOpen(false);
-                            setModalTime(slot.val);
-                          }}
-                        >
-                          {slot.label}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        className={`${styles.iosTimePill} ${customTimeOpen ? styles.iosTimePillActive : ''}`}
-                        onClick={() => setCustomTimeOpen((v) => !v)}
-                      >
-                        Custom
-                      </button>
-                    </div>
-                    {customTimeOpen ? (
-                      <input
-                        type="time"
-                        aria-label="Start Time"
-                        className={styles.input}
-                        value={modalTime}
-                        onChange={(e) => setModalTime(e.target.value)}
-                        required
-                      />
-                    ) : null}
-                    <div className={styles.darkTimeBadge}>
-                      <span>Start {modalTime} → End {modalEndTime}</span>
-                      <span style={{ opacity: 0.72 }}>+ 30m prep (BR8)</span>
-                    </div>
-                  </div>
-
-                  {br8OverlapError || formError ? (
-                    <div className={styles.errorBanner}>{br8OverlapError || formError}</div>
-                  ) : null}
-
-                  <div className={styles.fieldLabel}>
-                    <span>Services *</span>
-                    <div className={styles.servicePills}>
-                      {services.map((s) => {
-                        const active = selectedServiceIds.includes(s.ServiceID);
-                        return (
-                          <button
-                            key={s.ServiceID}
-                            type="button"
-                            className={`${styles.servicePill} ${active ? styles.servicePillActive : ''}`}
-                            onClick={() => toggleService(s.ServiceID)}
-                          >
-                            {s.ServiceName} (₱{withHairService ? 300 : s.Price})
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <label className={styles.fieldLabel}>
-                    Booking Source
-                    <select
-                      className={styles.select}
-                      value={bookingSource}
-                      onChange={(e) => setBookingSource(e.target.value as BookingSource)}
-                    >
-                      {ALL_SOURCES.map((src) => (
-                        <option key={src} value={src}>
-                          {src}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <div className={styles.iosToggleRow} onClick={() => setWithHairService((v) => !v)}>
-                    <span>With Hair Service (₱300 Promo)</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={withHairService}
-                      className={`${styles.iosSwitch} ${withHairService ? styles.iosSwitchOn : ''}`}
-                    >
-                      <span className={styles.iosKnob} />
-                    </button>
-                  </div>
-
-                  <div className={styles.fieldLabel}>
-                    <span>Client Nail Inspo Photo (BR9)</span>
-                    {!inspoImageUrl ? (
-                      <label
-                        className={styles.inspoDropzone}
-                        onDragOver={(e: DragEvent<HTMLLabelElement>) => e.preventDefault()}
-                        onDrop={(e: DragEvent<HTMLLabelElement>) => {
-                          e.preventDefault();
-                          handleInspoFile(e.dataTransfer.files?.[0]);
-                        }}
-                      >
-                        <input
-                          type="file"
-                          accept="image/*"
-                          style={{ display: 'none' }}
-                          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                            handleInspoFile(e.target.files?.[0])
-                          }
-                        />
-                        <div className={styles.uploadGlowCircle}>
-                          <Upload size={20} strokeWidth={1.75} />
-                        </div>
-                        <strong style={{ fontSize: 13, color: '#0B101B' }}>
-                          Drop client nail inspo pic here
-                        </strong>
-                        <span style={{ fontSize: 11.5, color: '#667085' }}>PNG, JPG or WEBP</span>
-                      </label>
-                    ) : (
-                      <div className={styles.inspoPreviewCard}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <img
-                            src={inspoImageUrl}
-                            alt={inspoFileName ?? 'Uploaded inspo'}
-                            className={styles.inspoThumb}
-                          />
-                          <div>
-                            <div style={{ fontSize: 12.5, fontWeight: 600, color: '#0B101B' }}>
-                              {inspoFileName ?? 'nail-inspo.jpg'}
-                            </div>
-                            <div style={{ fontSize: 11, color: '#667085' }}>
-                              {inspoFileSize || 'Ready'} • Design Received (BR9)
-                            </div>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className={styles.iconBtn}
-                          onClick={() => {
-                            setInspoImageUrl(undefined);
-                            setInspoFileName(undefined);
-                            setInspoFileSize('');
-                          }}
-                          aria-label="Remove inspo photo"
-                        >
-                          <X size={13} />
-                        </button>
+                  <strong style={{ fontSize: 13, color: '#0B101B' }}>
+                    Drop client nail inspo pic here
+                  </strong>
+                  <span style={{ fontSize: 11.5, color: '#667085' }}>PNG, JPG or WEBP</span>
+                </label>
+              ) : (
+                <div className={styles.inspoPreviewCard}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <img
+                      src={inspoImageUrl}
+                      alt={inspoFileName ?? 'Uploaded inspo'}
+                      className={styles.inspoThumb}
+                    />
+                    <div>
+                      <div style={{ fontSize: 12.5, fontWeight: 600, color: '#0B101B' }}>
+                        {inspoFileName ?? 'nail-inspo.jpg'}
                       </div>
-                    )}
+                      <div style={{ fontSize: 11, color: '#667085' }}>
+                        {inspoFileSize || 'Ready'} • Design Received
+                      </div>
+                    </div>
                   </div>
-
-                  <div className={styles.iosToggleRow} onClick={() => setDesignReceived((v) => !v)}>
-                    <span>Customer design reference received</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={designReceived}
-                      className={`${styles.iosSwitch} ${designReceived ? styles.iosSwitchOn : ''}`}
-                    >
-                      <span className={styles.iosKnob} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className={styles.modalFooter}>
-                <div className={styles.liveSummary}>
-                  <span className={styles.liveDot} />
-                  <span>
-                    {modalDate} • {modalTime}–{modalEndTime} • Total ₱{modalTotal.toLocaleString()}
-                  </span>
-                </div>
-                <div className={styles.footerBtns}>
-                  <button type="button" className={styles.outlineBtn} onClick={() => setModalOpen(false)}>
-                    Cancel
-                  </button>
-                  <button type="submit" className={styles.saveBtn}>
-                    Save Appointment
+                  <button
+                    type="button"
+                    className={styles.iconBtn}
+                    onClick={() => {
+                      setInspoImageUrl(undefined);
+                      setInspoFileName(undefined);
+                      setInspoFileSize('');
+                    }}
+                    aria-label="Remove inspo photo"
+                  >
+                    <X size={13} />
                   </button>
                 </div>
-              </div>
-            </form>
+              )}
+            </div>
+
+            <div className={styles.iosToggleRow} onClick={() => setDesignReceived((v) => !v)}>
+              <span>Customer design reference received</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={designReceived}
+                className={`${styles.iosSwitch} ${designReceived ? styles.iosSwitchOn : ''}`}
+              >
+                <span className={styles.iosKnob} />
+              </button>
+            </div>
           </div>
         </div>
-      ) : null}
+      </StudioModal>
 
       {/* Full-Size Inspo Photo Preview Modal */}
-      {previewInspoUrl ? (
-        <div className={styles.backdrop} onClick={() => setPreviewInspoUrl(null)}>
-          <div
-            className={styles.modalCard}
-            style={{ maxWidth: 460, padding: 16, textAlign: 'center' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              src={previewInspoUrl}
-              alt="Full-size client nail inspo"
-              style={{ width: '100%', maxHeight: '72vh', objectFit: 'contain', borderRadius: 14 }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <StudioModal
+        open={Boolean(previewInspoUrl)}
+        onClose={() => setPreviewInspoUrl(null)}
+        title="Client Nail Inspo"
+        maxWidth={480}
+      >
+        {previewInspoUrl ? (
+          <img
+            src={previewInspoUrl}
+            alt="Full-size client nail inspo"
+            style={{ width: '100%', maxHeight: '68dvh', objectFit: 'contain', borderRadius: 14 }}
+          />
+        ) : null}
+      </StudioModal>
     </div>
   );
 }

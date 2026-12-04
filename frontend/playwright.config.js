@@ -5,6 +5,7 @@ export default defineConfig({
   timeout: 30_000,
   use: {
     baseURL: 'http://localhost:5173',
+    channel: 'chrome',
     trace: 'on-first-retry',
   },
   webServer: {

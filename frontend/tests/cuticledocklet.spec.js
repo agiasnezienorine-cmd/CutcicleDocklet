@@ -5,7 +5,7 @@ async function unlockStudio(page) {
   const passcodeInput = page.getByPlaceholder('Enter studio passcode');
   await passcodeInput.fill('claws2026');
   await page.getByRole('button', { name: 'Unlock Studio' }).click();
-  await expect(page.getByRole('heading', { name: /Hi, Carlyn/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Good (morning|afternoon|evening), Carlyn/i })).toBeVisible();
 }
 
 test.describe('CuticleDocklet Core Business Rules QA', () => {
@@ -16,14 +16,14 @@ test.describe('CuticleDocklet Core Business Rules QA', () => {
     const passcodeInput = page.getByPlaceholder('Enter studio passcode');
     await passcodeInput.fill('wrong-pass');
     await page.getByRole('button', { name: 'Unlock Studio' }).click();
-    await expect(page.getByText(/Access Denied|Invalid/i)).toBeVisible();
+    await expect(page.getByText(/Incorrect passcode|Access Denied|Invalid/i).first()).toBeVisible();
 
     await passcodeInput.fill('claws2026');
     await page.getByRole('button', { name: 'Unlock Studio' }).click();
-    await expect(page.getByRole('heading', { name: /Hi, Carlyn/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Good (morning|afternoon|evening), Carlyn/i })).toBeVisible();
   });
 
-  test('BR8: Blocks overlapping booking within 30-minute prep window', async ({ page }) => {
+  test('BR8: Supports manual start time and blocks overlapping booking within 30-min prep window', async ({ page }) => {
     await unlockStudio(page);
     await page.getByRole('button', { name: 'Bookings' }).first().click();
     await page.getByRole('button', { name: /New Booking/i }).click();
@@ -32,13 +32,17 @@ test.describe('CuticleDocklet Core Business Rules QA', () => {
     // Seeded booking exists at 2026-12-02 10:00-12:00; 12:15 falls inside 30-min prep buffer
     await page.getByLabel('Date').fill('2026-12-02');
     await page.getByLabel('Start Time').fill('12:15');
-    await expect(page.getByText(/BR8 Conflict/i)).toBeVisible();
+    await expect(page.getByText(/overlaps .* 30-minute prep/i)).toBeVisible();
+
+    // Non-overlapping manual start time (14:25) clears conflict and computes End Time (default 2.5h Softgel -> 16:55)
+    await page.getByLabel('Start Time').fill('14:25');
+    await expect(page.getByText(/Start 14:25 → End 16:55/i)).toBeVisible();
   });
 
   test('BR12: Enforces payment cap against remaining appointment balance', async ({ page }) => {
     await unlockStudio(page);
     await page.getByRole('button', { name: 'Payments' }).first().click();
-    await expect(page.getByRole('heading', { name: /Payments & Refunds/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Payments$/i })).toBeVisible();
 
     const amountInput = page.getByLabel('Amount (₱)').first();
     await amountInput.fill('99999');
@@ -49,11 +53,12 @@ test.describe('CuticleDocklet Core Business Rules QA', () => {
   test('BR13/BR16: Enforces supply stock bounds and deducts on valid usage', async ({ page }) => {
     await unlockStudio(page);
     await page.getByRole('button', { name: 'Supplies' }).first().click();
-    await expect(page.getByRole('heading', { name: /Supplies & Stock Meters/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Supplies$/i })).toBeVisible();
 
-    await page.getByLabel('Qty Used').fill('999');
+    await page.getByRole('button', { name: 'Use Stock' }).click();
+    await page.locator('input[type="range"]').fill('5');
     await page.getByPlaceholder('e.g. Client set / spilled').fill('Test deduction');
-    await page.getByRole('button', { name: 'Deduct Stock' }).click();
-    await expect(page.getByText(/Insufficient|exceeds|stock/i).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Confirm Deduction' }).click();
+    await expect(page.getByText(/not enough stock|Insufficient|exceeds|stock/i).first()).toBeVisible();
   });
 });

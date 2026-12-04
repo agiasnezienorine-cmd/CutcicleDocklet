@@ -1,39 +1,60 @@
-/* CuticleDocklet Design Tokens — Unified iOS Glassmorphism + 3D Embossed Obsidian */
+/* CuticleDocklet Design Tokens — High-Contrast B&W Monoline + 3D Embossed Obsidian Controls */
 
 :root {
-  /* Typography */
-  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Typography — Exclusive Plus Jakarta Sans */
+  --font-display: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', sans-serif;
+  --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', sans-serif;
 
-  /* Core Palette */
-  --ink-dark: #0b101b;
-  --text-primary: #0b101b;
-  --text-secondary: #667085;
-  --bg-canvas: #f5f7fb;
+  /* Editorial Ink & Paper Palette */
+  --cobalt: #111111;
+  --cobalt-deep: #0d0d0f;
+  --cobalt-soft: #fbf8f1;
+  --cream-surface: #fcfbf7;
+  --paper-secondary: #fbf8f1;
+  --cream-border: #e7e3da;
+  --sketch-line: #b8b5ae;
+  --monoline-border: 1.5px solid #111111;
+  --monoline-cobalt: 1.5px solid #111111;
+
+  --ink-dark: #111111;
+  --text-primary: #111111;
+  --text-secondary: #3f3f46;
+  --ink-muted: #777777;
+  --ink-on-dark: #ffffff;
+  --bg-canvas: #fcfbf7;
   --bg-surface: #ffffff;
-  --bg-subtle: #f5f6f8;
-  --border-hairline: #e5e7eb;
-  --dark-divider: #27292e;
+  --bg-subtle: #fbf8f1;
+  --border-hairline: #e7e3da;
+  --dark-divider: rgba(255, 255, 255, 0.25);
 
-  /* Ambient Pearl-Mist Backdrop */
-  --bg-mesh: linear-gradient(135deg, #f5f7fb 0%, #eef2f9 52%, #faf5f7 100%);
+  /* Warm Ivory & Natural Paper Canvas */
+  --bg-mesh: linear-gradient(180deg, #fcfbf7 0%, #fbf8f1 100%);
 
-  /* Frosted Glass Surface (True Translucent Glass) */
-  --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.38) 100%);
-  --glass-backdrop: blur(24px) saturate(180%);
-  --glass-border: 1px solid rgba(255, 255, 255, 0.78);
-  --glass-shadow:
-    0 12px 32px -8px rgba(11, 16, 27, 0.08),
-    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  /* Standard Editorial Paper Card Surface */
+  --glass-bg: #ffffff;
+  --glass-backdrop: blur(12px);
+  --glass-border: 1px solid #e7e3da;
+  --glass-shadow: 0 8px 24px -10px rgba(17, 17, 17, 0.06);
 
-  /* Dark Gradient Glass Hero Surface (21210.jpg) */
-  --dark-glass-bg: linear-gradient(145deg, rgba(20, 24, 36, 0.88) 0%, rgba(11, 16, 27, 0.94) 100%);
-  --dark-glass-border: 1px solid rgba(255, 255, 255, 0.14);
+  /* Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Dark Anchor Bento Card (#0D0D0F) & Home Approved Gradient */
+  --dark-glass-bg: #0d0d0f;
+  --dark-glass-border: 1.5px solid #27272a;
+  --dark-card-gradient: linear-gradient(225deg, #484848 0%, #161618 46%, #000000 100%);
 
   /* High-Clarity Data Surface */
-  --data-surface: rgba(255, 255, 255, 0.92);
+  --data-surface: #ffffff;
 
-  /* 3D Embossed Obsidian Pill */
+  /* 3D Embossed Obsidian (#0B101B) Pill Controls — RETAINED */
   --obsidian-emboss-bg: linear-gradient(180deg, #272d3d 0%, #0b101b 100%);
   --obsidian-emboss-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.28),
@@ -41,15 +62,19 @@
     0 8px 18px -4px rgba(11, 16, 27, 0.35);
 
   /* Accent & Semantic Status */
-  --accent-coral: #e63935;
+  --accent-coral: #111111;
+  --accent-lavender: #7c3aed;
+  --accent-lavender-soft: #f5f3ff;
+  --accent-lavender-border: #ddd6fe;
+  --accent-lavender-glow: rgba(124, 58, 237, 0.14);
   --status-danger: #e5484d;
   --status-success: #22c55e;
   --status-warning: #f59e0b;
 
   /* Elevation */
-  --shadow-card: 0 12px 32px -10px rgba(11, 16, 27, 0.08);
-  --shadow-hover: 0 16px 36px -10px rgba(11, 16, 27, 0.12);
-  --shadow-popout: 0 24px 48px -12px rgba(11, 16, 27, 0.18);
+  --shadow-card: 0 8px 24px -10px rgba(17, 17, 17, 0.06);
+  --shadow-hover: 0 12px 28px -10px rgba(17, 17, 17, 0.12);
+  --shadow-popout: 0 20px 40px -12px rgba(17, 17, 17, 0.16);
 
   /* Emil Kowalski Motion Physics */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);

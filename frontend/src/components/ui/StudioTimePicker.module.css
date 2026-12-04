@@ -1,0 +1,207 @@
+.wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.controlBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  border-radius: 12px;
+  border: 1.5px solid #d4d4d8;
+  background: #ffffff;
+  transition: border-color 140ms var(--ease-snappy), box-shadow 140ms var(--ease-snappy);
+}
+
+.controlBox:focus-within {
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.08);
+}
+
+.nativeInput {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #111111;
+}
+
+.periodHint {
+  font-size: 11px;
+  font-weight: 600;
+  color: #667085;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mobileSheetBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(11, 16, 27, 0.36);
+  backdrop-filter: blur(4px);
+}
+
+.popoverSheet {
+  top: auto !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  border-radius: 24px 24px 0 0 !important;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.triggerBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid #e4e7ec;
+  background: #f8f9fb;
+  color: #111111;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 120ms var(--ease-snappy), background-color 140ms ease;
+}
+
+.triggerBtn:hover {
+  background: #f1f3f6;
+}
+
+.triggerBtn:active {
+  transform: scale(0.95);
+}
+
+.popover {
+  position: fixed;
+  z-index: 9999;
+  width: 264px;
+  max-width: calc(100vw - 24px);
+  padding: 14px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  box-shadow: 0 22px 48px -12px rgba(17, 17, 17, 0.22);
+  animation: wheelEnter 180ms var(--ease-out-expo) both;
+}
+
+@keyframes wheelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.wheelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.wheelsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.wheelCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f8f9fb;
+  border: 1px solid #e4e7ec;
+}
+
+.wheelCol::-webkit-scrollbar {
+  width: 4px;
+}
+
+.wheelCol::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 999px;
+}
+
+.wheelItem {
+  scroll-snap-align: center;
+  height: 32px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #667085;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, transform 100ms ease;
+}
+
+.wheelItem:hover {
+  background: #eceef2;
+  color: #111111;
+}
+
+.wheelItemActive {
+  background: var(--dark-card-gradient) !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  box-shadow: 0 4px 10px -2px rgba(17, 17, 17, 0.25);
+}
+
+.wheelFooter {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.doneBtn {
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  color: #111111;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.doneBtn:hover {
+  background: #f4f4f5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popover {
+    animation: none;
+  }
+}
